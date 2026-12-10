@@ -177,7 +177,7 @@ function Hero({ board, hold, setHold }: { board: Board; hold: boolean; setHold: 
       <div className={cx(container, "pt-12 sm:pt-20")}>
         <div className="rise-in inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[13px] text-ink-2">
           <span className="pulse-dot text-signal" aria-hidden />
-          Live demo · {board.data ? board.data.total.toLocaleString("en-US") : "…"} requests traced
+          Live demo · {board.data ? `${board.data.total.toLocaleString("en-US")} ${board.data.total === 1 ? "request" : "requests"}` : "…"} traced
         </div>
         <h1 className="rise-in mt-6 max-w-[16ch] text-[clamp(2.75rem,6.2vw,5.25rem)] font-semibold leading-[1.02] tracking-[-0.035em] [animation-delay:40ms]">
           Self-healing reliability <span className="text-ink-3">for LLM apps.</span>

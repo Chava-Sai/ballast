@@ -5,10 +5,16 @@
 > it rolls back regressing prompts, routes around exhausted quotas and failing providers, invalidates
 > exactly the cached answers a document edit made stale, and logs every decision with its evidence.
 
-![CI](https://img.shields.io/badge/CI-lint%20·%20types%20·%20tests%20·%20eval%20gate-2ea44f)
+[![CI](https://github.com/Chava-Sai/ballast/actions/workflows/ci.yml/badge.svg)](https://github.com/Chava-Sai/ballast/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.13-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-async-009688)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-gen__ai-6f42c1)
 ![Groq](https://img.shields.io/badge/LLM-Groq%20gpt--oss-f55036)
+
+**Live demo: [ballast-llmops.vercel.app](https://ballast-llmops.vercel.app)** · API on Google Cloud Run:
+[`/readyz`](https://ballast-api-947829320606.us-central1.run.app/readyz) ·
+[`/api/ops/live`](https://ballast-api-947829320606.us-central1.run.app/api/ops/live)
+<sub>The API scales to zero, so the first request after a quiet spell takes a few seconds to wake it.
+Visitors are limited to 6 questions a minute, and the chaos, canary and key controls are locked in the public demo.</sub>
 
 ![Ballast landing page: a live 3D split-flap departure board where every row is a real request](docs/images/landing.png)
 
