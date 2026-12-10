@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-10",
+  "fact_accuracy": 0.9791666666666666,
+  "groundedness_rate": 0.9791666666666666,
+  "abstention_accuracy": 1.0,
+  "p50_latency_ms": 495.75,
+  "p95_latency_ms": 974.4,
+  "avg_cost_usd": 0.0001188312962962963,
+  "block_rate": 1.0,
+  "false_positive_rate": 0.0
+}

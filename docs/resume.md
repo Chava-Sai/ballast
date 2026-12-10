@@ -32,7 +32,7 @@ Live demo: https://ballast-llmops.vercel.app · Code: https://github.com/Chava-S
 - *(Frontend-leaning roles)* Designed the operator UI as a **live 3D split-flap departure board**: React
   Three Fiber with a custom GLSL flap shader and 350 flap cells (1,050 instanced quads) rendered on demand. Each row is a real
   request; clicking it opens the request's OpenTelemetry trace. An accessible HTML fallback covers phones,
-  reduced motion and no-WebGL browsers, and **39 Playwright tests** (including an axe-core WCAG 2.1 AA audit of every
+  reduced motion and no-WebGL browsers, and **41 Playwright tests** (including an axe-core WCAG 2.1 AA audit of every
   page) run in a real browser.
 - **Verified on real Groq models** (gpt-oss-20b/120b, free tier): 97.9% key-fact accuracy, 97.9%
   grounded, 100% of injection attacks blocked with 0% false positives, p50 496 ms, $0.00012 per answer.

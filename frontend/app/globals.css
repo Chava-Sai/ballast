@@ -367,34 +367,10 @@ a {
   }
 }
 
-/* ---------- Route diagram: a lit segment runs the path the latest request took ---------- */
-.route-seg {
-  transform-origin: 50% 0;
-  transform: scaleY(0);
-  transition: transform 260ms var(--ease-out);
-}
-.route-seg[data-lit="true"] {
-  transform: scaleY(1);
-}
-.route-seg-x {
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-  transition: transform 260ms var(--ease-out);
-}
-.route-seg-x[data-lit="true"] {
-  transform: scaleX(1);
-}
-.route-stop {
-  transition:
-    background-color 200ms ease,
-    color 200ms ease,
-    border-color 200ms ease;
-}
-
 /* ==========================================================================
    Scroll effects: native scroll, CSS scroll-driven animations (compositor-only transform/opacity),
    no scroll-jacking. Browsers without animation-timeline, and reduced-motion users, see the
-   finished state. Stacking cards are plain position: sticky.
+   finished state.
    ========================================================================== */
 @keyframes card-zoom {
   from {
@@ -404,24 +380,6 @@ a {
   to {
     transform: none;
     opacity: 1;
-  }
-}
-@keyframes stop-light {
-  from {
-    opacity: 0.3;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes route-fill {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
   }
 }
 @supports (animation-timeline: view()) {
@@ -435,20 +393,6 @@ a {
       animation: card-zoom linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 40%;
-    }
-    /* scroll-triggered demo: each stop lights as it reaches the reading line */
-    .route-line {
-      view-timeline: --route block;
-    }
-    .stop-card {
-      animation: stop-light linear both;
-      animation-timeline: view();
-      animation-range: entry 25% cover 40%;
-    }
-    .route-progress {
-      animation: route-fill linear both;
-      animation-timeline: --route;
-      animation-range: cover 20% cover 70%;
     }
   }
 }
@@ -497,9 +441,5 @@ a {
   }
   .text-shimmer {
     color: var(--color-ink-2);
-  }
-  .route-seg,
-  .route-seg-x {
-    transition: none;
   }
 }
