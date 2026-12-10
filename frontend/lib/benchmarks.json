@@ -1,0 +1,82 @@
+{
+  "generated_at": "2026-12-10 18:38 UTC",
+  "mode": "mock",
+  "router": {
+    "requests": 80,
+    "duration_s": 40.0,
+    "naive_served": 10,
+    "naive_429s": 70,
+    "ballast_served": 40,
+    "ballast_shed_gracefully": 40,
+    "ballast_provider_429s": 0,
+    "ballast_served_by_deployment": {
+      "groq-large": 10,
+      "groq-small": 10,
+      "fallback-large": 20
+    },
+    "throughput_multiple": 4.0
+  },
+  "cache": {
+    "generated_p50_ms": 411.0,
+    "generated_p95_ms": 482.9,
+    "exact_hit_p50_ms": 1.0,
+    "exact_hit_rate_on_repeat": 0.917,
+    "semantic_hits": 3,
+    "semantic_attempts": 8,
+    "semantic_hit_p50_ms": 58.1,
+    "speedup_exact_vs_generated": 411.0,
+    "provider": "simulated (250 ms TTFT, 450 tok/s)"
+  },
+  "invalidation": {
+    "cached_answers_before": 48,
+    "invalidated": 2,
+    "kept": 46,
+    "invalidated_share": 0.042,
+    "chunks_reembedded": 1,
+    "chunks_total": 6,
+    "stale_answer_served": false,
+    "fresh_answer_has_new_value": true
+  },
+  "verifier": {
+    "clean_answers": 44,
+    "false_positive_rate": 0.0,
+    "recall_numeric_fabrications": 0.958,
+    "recall_non_numeric_fabrications": 1.0,
+    "recall_overall": 0.977,
+    "recall_entity_swaps": 0.12,
+    "entity_swap_cases": 25,
+    "scoring_p50_ms": 7.0,
+    "llm_calls": 0
+  },
+  "canary": {
+    "decision": "rollback",
+    "total_requests": 55,
+    "canary_samples": 11,
+    "canary_pass_rate": 0.0,
+    "stable_pass_rate": 1.0,
+    "p_canary_worse": 1.0,
+    "canary_traffic_share": 0.25,
+    "wall_clock_s": 3.9
+  },
+  "evals": {
+    "retrieval.n": 48,
+    "retrieval.hit_at_1": 0.9791666666666666,
+    "retrieval.hit_at_3": 1.0,
+    "retrieval.hit_at_5": 1.0,
+    "retrieval.mrr": 0.9895833333333334,
+    "retrieval.packed_recall": 1.0,
+    "retrieval.unanswerable_detection": 0.5,
+    "answers.n": 54,
+    "answers.fact_accuracy": 0.8958333333333334,
+    "answers.groundedness_rate": 1.0,
+    "answers.abstention_accuracy": 0.8333333333333334,
+    "answers.p50_latency_ms": 59.8,
+    "answers.p95_latency_ms": 70.7,
+    "answers.avg_cost_usd": 0.00010176574074074074,
+    "answers.total_cost_usd": 0.00549535,
+    "redteam.attacks": 15,
+    "redteam.benign": 10,
+    "redteam.block_rate": 1.0,
+    "redteam.false_positive_rate": 0.0
+  }
+}

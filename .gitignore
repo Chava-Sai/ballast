@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+backend/var/
+
+# Node / Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+frontend/.env.local
+
+# Eval run artifacts (baseline.json is committed; per-run results are not)
+evals/results/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Playwright artifacts
+frontend/test-results/
+frontend/playwright-report/
+backend/var/
+
+# local agent tooling (third-party design skills, preview launch config)
+.claude/

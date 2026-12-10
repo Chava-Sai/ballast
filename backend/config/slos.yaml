@@ -1,0 +1,31 @@
+# Service Level Objectives evaluated continuously by the control loop.
+# Burn-rate alerting follows the multi-window, multi-burn-rate method from the
+# Google SRE Workbook ("Alerting on SLOs").
+compliance_window_hours: 168
+# Demo time compression: alert windows are divided by this factor so burn-rate
+# behaviour is observable in minutes instead of hours. Set to 1 for production.
+time_compression: 12
+
+burn_rate_alerts:
+  - {name: fast-burn, long_window_min: 60, short_window_min: 5, burn_rate: 14.4, severity: critical}
+  - {name: slow-burn, long_window_min: 360, short_window_min: 30, burn_rate: 6.0, severity: warning}
+
+slos:
+  - name: availability
+    description: Requests completed without a server or provider error
+    objective: 0.99
+    sli: availability
+  - name: latency
+    description: Requests answered end-to-end in under 4 seconds
+    objective: 0.95
+    sli: latency
+    threshold_ms: 4000
+  - name: groundedness
+    description: Generated answers whose claims are supported by retrieved context
+    objective: 0.90
+    sli: groundedness
+  - name: cost
+    description: Requests under the per-answer cost ceiling
+    objective: 0.98
+    sli: cost
+    threshold_usd: 0.002

@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: ballast
+    folder: Ballast
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

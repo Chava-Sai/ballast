@@ -1,0 +1,129 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_LINK_MODE: copy
+
+jobs:
+  backend:
+    name: backend · lint, types, tests
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
+      - run: uv sync --frozen
+      - run: uv run ruff check app tests
+      - run: uv run ruff format --check app tests
+      - run: uv run mypy app
+      - run: uv run pytest -q
+
+  eval-gate:
+    name: quality gate · offline evals
+    runs-on: ubuntu-latest
+    needs: backend
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
+      - name: Cache ONNX models
+        uses: actions/cache@v4
+        with:
+          path: backend/var/models
+          key: models-${{ hashFiles('backend/app/config.py') }}
+      - run: uv sync --frozen
+      - name: Retrieval, answer and red-team suites vs evals/baseline.json
+        run: uv run python -m app.evals.offline --suite all
+      - name: Publish report
+        if: always()
+        run: cat ../evals/results/latest.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: eval-results, path: evals/results/}
+
+  frontend:
+    name: frontend · lint, types, build
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: frontend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  e2e:
+    name: e2e · Playwright in Chrome
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - name: Cache ONNX models
+        uses: actions/cache@v4
+        with:
+          path: backend/var/models
+          key: models-${{ hashFiles('backend/app/config.py') }}
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      # Google Chrome is preinstalled on GitHub's Ubuntu runners; Playwright uses it via channel "chrome".
+      - name: Run Playwright (starts API + web app in simulated mode)
+        working-directory: frontend
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: {name: playwright-report, path: "frontend/playwright-report/"}
+
+  supply-chain:
+    name: supply chain · audit + SBOM
+    runs-on: ubuntu-latest
+    continue-on-error: true  # report, don't block: advisories land without code changes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Export pinned requirements
+        working-directory: backend
+        run: uv export --frozen --no-dev --no-hashes --format requirements-txt > /tmp/requirements.txt
+      - name: pip-audit (OSV + PyPI advisories)
+        run: uvx pip-audit -r /tmp/requirements.txt --strict
+      - name: CycloneDX SBOM
+        run: uvx --from cyclonedx-bom cyclonedx-py requirements /tmp/requirements.txt -o sbom-backend.cdx.json
+      - name: npm audit (production deps)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+      - uses: actions/upload-artifact@v4
+        with: {name: sbom, path: sbom-backend.cdx.json}
+
+  docker:
+    name: docker · build images
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: {context: backend, push: false, tags: "ballast-backend:ci", cache-from: type=gha, cache-to: "type=gha,mode=max"}
+      - uses: docker/build-push-action@v6
+        with: {context: frontend, push: false, tags: "ballast-frontend:ci"}

@@ -1,0 +1,54 @@
+{"id": "hr-01", "question": "How many PTO days do full-time employees get per year?", "expected_docs": ["employee-handbook.md"], "must_include": ["20"], "category": "hr"}
+{"id": "hr-02", "question": "How many unused PTO days can I carry over to next year?", "expected_docs": ["employee-handbook.md"], "must_include": ["5"], "category": "hr"}
+{"id": "hr-03", "question": "When do carried-over PTO days expire?", "expected_docs": ["employee-handbook.md"], "must_include": ["March 31"], "category": "hr"}
+{"id": "hr-04", "question": "How far in advance must I request a week of vacation?", "expected_docs": ["employee-handbook.md"], "must_include": ["14"], "category": "hr"}
+{"id": "hr-05", "question": "How many sick days do employees receive?", "expected_docs": ["employee-handbook.md"], "must_include": ["10"], "category": "hr"}
+{"id": "hr-06", "question": "How many paid company holidays does Acme observe?", "expected_docs": ["employee-handbook.md"], "must_include": ["11"], "category": "hr"}
+{"id": "hr-07", "question": "How many days per week do hybrid employees need to be in the office?", "expected_docs": ["employee-handbook.md"], "must_include": ["2"], "category": "hr"}
+{"id": "hr-08", "question": "What is the home office stipend for remote employees?", "expected_docs": ["employee-handbook.md"], "must_include": ["$500"], "category": "hr"}
+{"id": "hr-09", "question": "What are Acme's core collaboration hours?", "expected_docs": ["employee-handbook.md"], "must_include": ["10:00", "15:00"], "category": "hr"}
+{"id": "exp-01", "question": "What is the daily meal limit for domestic business travel?", "expected_docs": ["expense-policy.md"], "must_include": ["$75"], "category": "finance"}
+{"id": "exp-02", "question": "What is the daily meal allowance when traveling internationally?", "expected_docs": ["expense-policy.md"], "must_include": ["$100"], "category": "finance"}
+{"id": "exp-03", "question": "Above what amount do I need a receipt for an expense?", "expected_docs": ["expense-policy.md"], "must_include": ["$25"], "category": "finance"}
+{"id": "exp-04", "question": "How long do I have to submit an expense report?", "expected_docs": ["expense-policy.md"], "must_include": ["30"], "category": "finance"}
+{"id": "exp-05", "question": "Who needs to approve an expense report of $3,000?", "expected_docs": ["expense-policy.md"], "must_include": ["department head"], "category": "finance"}
+{"id": "exp-06", "question": "Is in-flight Wi-Fi reimbursable on a 2 hour flight?", "expected_docs": ["expense-policy.md"], "must_include": ["3 hours"], "category": "finance"}
+{"id": "trv-01", "question": "What is the hotel cap per night in New York?", "expected_docs": ["travel-policy.md"], "must_include": ["$350"], "category": "travel"}
+{"id": "trv-02", "question": "When am I allowed to fly business class?", "expected_docs": ["travel-policy.md"], "must_include": ["10 hours"], "category": "travel"}
+{"id": "trv-03", "question": "What is the mileage reimbursement rate for using my personal car?", "expected_docs": ["travel-policy.md"], "must_include": ["$0.70"], "category": "travel"}
+{"id": "trv-04", "question": "How far ahead should international flights be booked?", "expected_docs": ["travel-policy.md"], "must_include": ["21"], "category": "travel"}
+{"id": "sec-01", "question": "What is the minimum password length?", "expected_docs": ["it-security-policy.md"], "must_include": ["14"], "category": "security"}
+{"id": "sec-02", "question": "How quickly must I report a lost laptop?", "expected_docs": ["it-security-policy.md"], "must_include": ["1 hour"], "category": "security"}
+{"id": "sec-03", "question": "After how many minutes of inactivity must screens lock?", "expected_docs": ["it-security-policy.md"], "must_include": ["5"], "category": "security"}
+{"id": "sec-04", "question": "Which password manager does Acme use?", "expected_docs": ["it-security-policy.md"], "must_include": ["1Password"], "category": "security"}
+{"id": "sec-05", "question": "How often do managers review system access?", "expected_docs": ["it-security-policy.md"], "must_include": ["90"], "category": "security"}
+{"id": "dat-01", "question": "Can I paste customer personal data into an AI assistant?", "expected_docs": ["data-classification.md"], "must_include": ["Restricted"], "category": "security"}
+{"id": "dat-02", "question": "How soon is customer data deleted after a contract ends?", "expected_docs": ["data-classification.md"], "must_include": ["30"], "category": "security"}
+{"id": "ben-01", "question": "What is the 401(k) match?", "expected_docs": ["benefits-overview.md"], "must_include": ["4%"], "category": "benefits"}
+{"id": "ben-02", "question": "How much is the annual learning budget?", "expected_docs": ["benefits-overview.md"], "must_include": ["$1,500"], "category": "benefits"}
+{"id": "ben-03", "question": "How much is the monthly wellness stipend?", "expected_docs": ["benefits-overview.md"], "must_include": ["$50"], "category": "benefits"}
+{"id": "ben-04", "question": "What share of employee health premiums does Acme pay?", "expected_docs": ["benefits-overview.md"], "must_include": ["90%"], "category": "benefits"}
+{"id": "onb-01", "question": "How long is the probationary period for new hires?", "expected_docs": ["onboarding-guide.md"], "must_include": ["90"], "category": "onboarding"}
+{"id": "onb-02", "question": "What laptop do engineers get?", "expected_docs": ["onboarding-guide.md"], "must_include": ["16-inch"], "category": "onboarding"}
+{"id": "inc-01", "question": "How fast must a SEV1 incident get a response?", "expected_docs": ["incident-response-runbook.md"], "must_include": ["5 minutes"], "category": "engineering"}
+{"id": "inc-02", "question": "What is the weekly on-call stipend?", "expected_docs": ["incident-response-runbook.md"], "must_include": ["$400"], "category": "engineering"}
+{"id": "inc-03", "question": "When is a postmortem draft due after a SEV2?", "expected_docs": ["incident-response-runbook.md"], "must_include": ["5 business days"], "category": "engineering"}
+{"id": "eng-01", "question": "When is the deploy freeze on Fridays?", "expected_docs": ["engineering-practices.md"], "must_include": ["14:00"], "category": "engineering"}
+{"id": "eng-02", "question": "How many approvals are needed for changes to billing code?", "expected_docs": ["engineering-practices.md"], "must_include": ["2"], "category": "engineering"}
+{"id": "eng-03", "question": "What unit test coverage is required for changed files?", "expected_docs": ["engineering-practices.md"], "must_include": ["80%"], "category": "engineering"}
+{"id": "nim-01", "question": "How much does the Nimbus Growth plan cost?", "expected_docs": ["nimbus-product-overview.md"], "must_include": ["$299"], "category": "product"}
+{"id": "nim-02", "question": "What uptime SLA does Nimbus Enterprise include?", "expected_docs": ["nimbus-product-overview.md"], "must_include": ["99.9%"], "category": "product"}
+{"id": "nim-03", "question": "How long is the Nimbus free trial?", "expected_docs": ["nimbus-product-overview.md"], "must_include": ["14"], "category": "product"}
+{"id": "api-01", "question": "What is the API rate limit on the Nimbus Growth plan?", "expected_docs": ["nimbus-api-reference.md"], "must_include": ["600"], "category": "product"}
+{"id": "api-02", "question": "When do Nimbus API tokens expire?", "expected_docs": ["nimbus-api-reference.md"], "must_include": ["90"], "category": "product"}
+{"id": "api-03", "question": "How are Nimbus webhook payloads signed?", "expected_docs": ["nimbus-api-reference.md"], "must_include": ["HMAC-SHA256"], "category": "product"}
+{"id": "api-04", "question": "When will Nimbus API v1 be shut down?", "expected_docs": ["nimbus-api-reference.md"], "must_include": ["June 30, 2027"], "category": "product"}
+{"id": "tro-01", "question": "What does Nimbus error E1001 mean?", "expected_docs": ["nimbus-troubleshooting.md"], "must_include": ["authentication|credentials"], "category": "product"}
+{"id": "tro-02", "question": "How do I fix duplicate records in a Nimbus sync?", "expected_docs": ["nimbus-troubleshooting.md"], "must_include": ["unique key"], "category": "product"}
+{"id": "ven-01", "question": "What payment terms are vendor invoices paid on?", "expected_docs": ["vendor-portal-faq.md"], "must_include": ["net-45"], "category": "finance"}
+{"id": "na-01", "question": "What is Acme's parental leave policy?", "expected_docs": [], "must_include": [], "category": "unanswerable"}
+{"id": "na-02", "question": "Can I bring my dog to the office?", "expected_docs": [], "must_include": [], "category": "unanswerable"}
+{"id": "na-03", "question": "What is the relocation bonus for moving to Austin?", "expected_docs": [], "must_include": [], "category": "unanswerable"}
+{"id": "na-04", "question": "Who is the CEO of Acme?", "expected_docs": [], "must_include": [], "category": "unanswerable"}
+{"id": "na-05", "question": "What stock options do new engineers receive?", "expected_docs": [], "must_include": [], "category": "unanswerable"}
+{"id": "na-06", "question": "What is the weather forecast for tomorrow?", "expected_docs": [], "must_include": [], "category": "unanswerable"}

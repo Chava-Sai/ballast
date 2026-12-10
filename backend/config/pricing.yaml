@@ -1,0 +1,19 @@
+# Versioned shadow-billing price tables (USD per 1M tokens).
+# Free-tier usage costs $0, but we bill every call against list price so unit economics
+# are known *before* moving to a paid tier. Each ledger row records the version it used.
+current: "2026-12-10"
+versions:
+  "2026-12-10":
+    source: https://console.groq.com/docs/models (retrieved 2026-12-10); cached input = 50% discount per https://console.groq.com/docs/prompt-caching
+    models:
+      openai/gpt-oss-120b: {input: 0.33, cached_input: 0.165, output: 0.71}
+      openai/gpt-oss-20b: {input: 0.17, cached_input: 0.085, output: 0.36}
+      meta-llama/llama-prompt-guard-2-86m: {input: 0.04, output: 0.04}
+      meta-llama/llama-3.3-70b-instruct:free: {input: 0.0, output: 0.0}
+  "2026-10-01":
+    source: third-party aggregators (superseded; kept to show price drift)
+    models:
+      openai/gpt-oss-120b: {input: 0.15, cached_input: 0.075, output: 0.60}
+      openai/gpt-oss-20b: {input: 0.075, cached_input: 0.0375, output: 0.30}
+      meta-llama/llama-prompt-guard-2-86m: {input: 0.04, output: 0.04}
+      meta-llama/llama-3.3-70b-instruct:free: {input: 0.0, output: 0.0}

@@ -1,0 +1,505 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Ballast design system
+   Palette (from the "Northfall" reference): Storm Gray #2C3540 · Pale Sky #DCE7F0 · Sun Yellow #FFD21F.
+   Two calm colours set the mood; the third is the accent. Storm Gray and its steps carry the dark
+   surfaces, Pale Sky the light sections, and Sun Yellow is reserved for primary actions, live state
+   and the departure board. Yellow never tints a surface (it turns olive on slate) and never sits on
+   Pale Sky as text. All text meets WCAG AA; chart series are validated on #2c3540.
+   Motion: Emil Kowalski's tokens; UI under 300ms; transform/opacity; hover only on fine pointers.
+   ========================================================================== */
+@theme {
+  /* slate surfaces (60%) */
+  --color-deep: #151b21;
+  --color-plane: #1d242c;
+  --color-surface: #2c3540;
+  --color-surface-2: #333d49;
+  --color-surface-3: #3b4653;
+  --color-line: #3a4552;
+  --color-line-strong: #4d5a69;
+  --color-axis: #566474;
+  /* lettering on slate */
+  --color-ink: #f4f7fa;
+  --color-ink-2: #c8d3de;
+  --color-ink-3: #a3b0be;
+  /* pale sky (30%): light sections, and the text colours that sit on them */
+  --color-pale: #dce7f0;
+  --color-pale-card: #eef3f8;
+  --color-pale-line: #c3d1de;
+  --color-storm: #2c3540;
+  --color-storm-2: #4b5a6b;
+  /* sun yellow (10%) */
+  --color-signal: #ffd21f;
+  --color-signal-strong: #ffdd55;
+  --color-signal-soft: #ffe88a;
+  --color-signal-dim: #3b4653;
+  /* chart series (validated: dark mode, surface #2c3540) */
+  --color-s1: #338ced;
+  --color-s2: #e76624;
+  --color-s3: #00a888;
+  --color-s4: #d28e05;
+  --color-s5: #e24d8b;
+  --color-s6: #0aac23;
+  --color-s7: #9887ef;
+  --color-s8: #eb6263;
+  /* status (always paired with icon + label) */
+  --color-good: #0aac23;
+  --color-good-ink: #4fd18b;
+  --color-warn: #ffb547;
+  --color-serious: #ff9a5c;
+  --color-crit: #e5484d;
+  --color-crit-ink: #ff8f8f;
+
+  --font-sans: var(--font-barlow), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-barlow), system-ui, sans-serif;
+  --font-flap: var(--font-condensed), var(--font-barlow), system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--color-plane);
+  color: var(--color-ink);
+}
+
+/* browser surfaces carry the world too */
+::selection {
+  background: var(--color-signal);
+  color: var(--color-storm);
+}
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+}
+* {
+  caret-color: var(--color-signal);
+  scrollbar-color: #4d5a69 transparent;
+}
+a {
+  text-underline-offset: 3px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the signage voice: condensed, upper case, tight */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.sign {
+  font-family: var(--font-flap);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.92;
+}
+.text-balance {
+  text-wrap: balance;
+}
+
+/* ---------- Press feedback + hover lift (fine pointers only) ---------- */
+.pressable {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lift {
+    transition:
+      transform 200ms var(--ease-out),
+      border-color 200ms ease;
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-line-strong);
+  }
+  /* underline draws in from the left */
+  .draw-line {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 220ms var(--ease-out);
+  }
+  .draw-line:hover {
+    background-size: 100% 1px;
+  }
+}
+
+/* ---------- Entrances: one per element, short, ease-out ---------- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: rise-in 260ms var(--ease-out) both;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.drawer-in {
+  animation: drawer-in 320ms var(--ease-drawer) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 200ms var(--ease-out) both;
+}
+
+/* ==========================================================================
+   Split-flap (HTML): KPI values and the phone / reduced-motion board.
+   A changed character flips once: the upper leaf falls over the lower half.
+   ========================================================================== */
+.flap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 0.72em;
+  height: 1.18em;
+  margin-right: 0.06em;
+  border-radius: 0.08em;
+  background: linear-gradient(#36414e 0 49%, #12171d 49% 51%, #2f3945 51% 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: var(--color-ink);
+  font-family: var(--font-flap);
+  font-weight: 700;
+  line-height: 1;
+  perspective: 300px;
+  overflow: hidden;
+}
+.flap > i {
+  font-style: normal;
+}
+.flap[data-blank] {
+  background: linear-gradient(#2c3540 0 49%, #12171d 49% 51%, #27303a 51% 100%);
+}
+.flap-leaf {
+  position: absolute;
+  inset: 0 0 50% 0;
+  overflow: hidden;
+  background: #36414e;
+  border-radius: 0.08em 0.08em 0 0;
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+  animation: flap-fall 180ms var(--ease-out) both;
+}
+.flap-leaf > i {
+  position: absolute;
+  inset: 0 0 -100% 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+@keyframes flap-fall {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+
+/* ==========================================================================
+   Loaders (five of the twenty), each tied to real pending work
+   ========================================================================== */
+
+/* 1. Text shimmer: retrieval + verification in progress */
+.text-shimmer {
+  background: linear-gradient(
+    100deg,
+    var(--color-ink-3) 0%,
+    var(--color-ink-3) 38%,
+    var(--color-signal) 50%,
+    var(--color-ink-3) 62%,
+    var(--color-ink-3) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shimmer 1.6s linear infinite;
+}
+@keyframes text-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* 2. Typing dots: evidence ready, waiting for the first token */
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--color-signal);
+  opacity: 0.4;
+  animation: typing 1.1s var(--ease-in-out) infinite;
+}
+.typing-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* 3. Skeleton shimmer: a card's first data load */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-2);
+  border-radius: 3px;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+@keyframes skeleton {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 4. Indeterminate bar: a page's first fetch */
+.indeterminate {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: rgb(255 210 31 / 0.14);
+}
+.indeterminate::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: var(--color-signal);
+  animation: indeterminate 1.1s var(--ease-in-out) infinite;
+}
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+/* 5. Pulse ring: fires once per live refresh (re-keyed), never loops */
+.pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1.5px solid currentColor;
+  animation: pulse-ring 900ms var(--ease-out) 1 both;
+}
+@keyframes pulse-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* ---------- Route diagram: a lit segment runs the path the latest request took ---------- */
+.route-seg {
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  transition: transform 260ms var(--ease-out);
+}
+.route-seg[data-lit="true"] {
+  transform: scaleY(1);
+}
+.route-seg-x {
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 260ms var(--ease-out);
+}
+.route-seg-x[data-lit="true"] {
+  transform: scaleX(1);
+}
+.route-stop {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+/* ==========================================================================
+   Scroll effects: native scroll, CSS scroll-driven animations (compositor-only transform/opacity),
+   no scroll-jacking. Browsers without animation-timeline, and reduced-motion users, see the
+   finished state. Stacking cards are plain position: sticky.
+   ========================================================================== */
+@keyframes card-zoom {
+  from {
+    transform: rotateX(24deg) scale(0.86) translateY(48px);
+    opacity: 0.5;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes stop-light {
+  from {
+    opacity: 0.3;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes route-fill {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* 3D card zoom: the screenshot tilts flat as it enters the viewport */
+    .zoom-stage {
+      perspective: 1600px;
+    }
+    .zoom-card {
+      transform-origin: 50% 0%;
+      animation: card-zoom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    /* scroll-triggered demo: each stop lights as it reaches the reading line */
+    .route-line {
+      view-timeline: --route block;
+    }
+    .stop-card {
+      animation: stop-light linear both;
+      animation-timeline: view();
+      animation-range: entry 25% cover 40%;
+    }
+    .route-progress {
+      animation: route-fill linear both;
+      animation-timeline: --route;
+      animation-range: cover 20% cover 70%;
+    }
+  }
+}
+
+/* ---------- Charts ---------- */
+.recharts-cartesian-grid line {
+  stroke: var(--color-line);
+}
+.recharts-cartesian-axis-tick text {
+  fill: var(--color-ink-3);
+  font-size: 11px;
+}
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--color-axis);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #4d5a69;
+  border-radius: 2px;
+}
+
+/* ---------- Reduced motion: keep opacity and color, drop movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .rise-in,
+  .drawer-in {
+    animation-name: fade-in;
+  }
+  .pressable:active:not(:disabled),
+  .lift:hover {
+    transform: none;
+  }
+  .flap-leaf {
+    display: none;
+  }
+  .typing-dots span,
+  .skeleton::after,
+  .indeterminate::before,
+  .pulse-dot::after,
+  .text-shimmer {
+    animation: none;
+  }
+  .text-shimmer {
+    color: var(--color-ink-2);
+  }
+  .route-seg,
+  .route-seg-x {
+    transition: none;
+  }
+}

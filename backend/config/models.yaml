@@ -1,0 +1,63 @@
+# Model catalog and routing policy for the Ballast gateway.
+# Limits are *defaults* only: live `x-ratelimit-*` response headers always win.
+# Groq free-tier defaults from https://console.groq.com/docs/rate-limits (retrieved 2026-12-10).
+
+providers:
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    api_key_setting: groq_api_key
+    max_tokens_field: max_completion_tokens  # `max_tokens` is deprecated on Groq
+  fallback:
+    # Any OpenAI-compatible endpoint: OpenRouter, Cerebras, Gemini (OpenAI compat), Ollama, ...
+    base_url_setting: fallback_base_url
+    api_key_setting: fallback_api_key
+
+deployments:
+  - id: groq-large
+    provider: groq
+    model: openai/gpt-oss-120b
+    tier: large
+    limits: {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000}
+    prompt_cache: true
+    # gpt-oss is a reasoning model: reasoning tokens count toward TPM, so keep effort low.
+    extra: {reasoning_effort: low}
+  - id: groq-small
+    provider: groq
+    model: openai/gpt-oss-20b
+    tier: small
+    limits: {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000}
+    prompt_cache: true
+    extra: {reasoning_effort: low}
+  - id: fallback-large
+    provider: fallback
+    model: meta-llama/llama-3.3-70b-instruct:free
+    tier: large
+    limits: {rpm: 20, rpd: 50, tpm: 20000, tpd: 1000000}
+    prompt_cache: false
+
+guard:
+  enabled: true
+  provider: groq
+  model: meta-llama/llama-prompt-guard-2-86m
+  stream: false          # Groq: "text classification models do not support streaming"
+  threshold: 0.5         # likely injection: blocks only when a heuristic signal corroborates it
+  block_alone: 0.995     # blocks on the classifier alone (benign "Ignore the X question, ..." scored 0.9857)
+  limits: {rpm: 30, rpd: 14400, tpm: 15000, tpd: 500000}
+
+routing:
+  complexity_threshold: 0.5        # score >= threshold -> large tier
+  reserve_requests_per_day: 20     # requests held back for interactive traffic
+  low_priority_min_headroom: 0.35  # background work (LLM judge) needs this much TPM headroom
+  max_attempts: 4
+  retry_backoff_base_s: 0.25
+  max_output_tokens: 700
+
+breaker:
+  failure_threshold: 3
+  cooldown_s: 30
+
+mock:
+  # The mock provider simulates Groq's quota headers so routing & degradation work offline.
+  limit_multiplier: 1.0
+  base_latency_ms: 250
+  tokens_per_second: 450

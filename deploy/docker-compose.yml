@@ -1,0 +1,81 @@
+# Production-like Ballast stack.
+#   docker compose -f deploy/docker-compose.yml up --build -d
+#   docker compose -f deploy/docker-compose.yml --profile phoenix up -d   # + Arize Phoenix trace UI
+name: ballast
+
+services:
+  backend:
+    build: ../backend
+    env_file: [{path: ../.env, required: false}]
+    environment:
+      BALLAST_ENV: production
+      BALLAST_DATABASE_URL: postgresql+asyncpg://ballast:ballast@postgres:5432/ballast
+      BALLAST_QDRANT_URL: http://qdrant:6333
+      BALLAST_REDIS_URL: redis://redis:6379/0
+      BALLAST_CORPUS_DIR: /data/corpus
+      BALLAST_CORS_ORIGINS: '["http://localhost:3000"]'
+      BALLAST_OTLP_ENDPOINT: ${BALLAST_OTLP_ENDPOINT:-}
+    volumes:
+      - ../data:/data:ro
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      qdrant: {condition: service_started}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      args: {NEXT_PUBLIC_API_URL: "http://localhost:8000"}
+    ports: ["3000:3000"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment: {POSTGRES_USER: ballast, POSTGRES_PASSWORD: ballast, POSTGRES_DB: ballast}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ballast"]
+      interval: 5s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.16.0
+    volumes: [qdrant:/qdrant/storage]
+    ports: ["6333:6333"]
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: [./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+    depends_on: [backend]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: dark
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3001:3000"]
+    depends_on: [prometheus]
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    profiles: [phoenix]
+    ports: ["6006:6006"]
+
+volumes:
+  pg: {}
+  qdrant: {}
