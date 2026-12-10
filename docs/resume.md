@@ -3,6 +3,7 @@
 ## One-line project title
 **Ballast: Self-Healing LLM Reliability Platform** · Python, FastAPI, OpenTelemetry, Qdrant, ONNX, Groq,
 Next.js, three.js / React Three Fiber, Playwright, Docker, GitHub Actions
+Live demo: https://ballast-llmops.vercel.app · Code: https://github.com/Chava-Sai/ballast
 
 ## Resume bullets (pick 3–4; every number is reproducible with `make benchmark` / `make eval`)
 
