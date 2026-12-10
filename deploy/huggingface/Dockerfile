@@ -3,7 +3,7 @@
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 \
     BALLAST_MODELS_CACHE_DIR=/app/var/models BALLAST_CORPUS_DIR=/app/data/corpus \
-    BALLAST_CHAT_RPM_PER_IP=12 BALLAST_ENV=production
+    BALLAST_CHAT_RPM_PER_IP=6 BALLAST_ENV=production
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 RUN useradd --create-home --uid 1000 user
 WORKDIR /app
