@@ -152,7 +152,12 @@ function Hero({ total }: { total: number | null }) {
       <div className={cx(container, "text-center")}>
         <div className="rise-in inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[13px] text-ink-2">
           <span className="pulse-dot text-signal" aria-hidden />
-          Live demo · {total === null ? "…" : `${total.toLocaleString("en-US")} ${total === 1 ? "request" : "requests"}`} traced
+          Live demo ·{" "}
+          {total === null
+            ? "connecting…"
+            : total === 0
+              ? "ready for the first request"
+              : `${total.toLocaleString("en-US")} ${total === 1 ? "request" : "requests"} traced`}
         </div>
         <h1 className="rise-in mx-auto mt-6 max-w-[18ch] text-[clamp(2.6rem,6vw,4.75rem)] font-semibold leading-[1.03] tracking-[-0.04em] [animation-delay:40ms]">
           Self-healing reliability for LLM apps
