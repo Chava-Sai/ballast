@@ -219,8 +219,8 @@ function Flow() {
           <p className={cx(tag, "text-sky")}>How it works</p>
           <h2 className={cx(h2, "mt-3")}>Follow one request through the pipeline</h2>
           <p className={cx(lead, "mt-4")}>
-            This is the newest real request to the demo, stage by stage, with the time each stage took. Select a stage to see the OpenTelemetry
-            attributes it recorded.
+            A real request to the live demo, stage by stage, with the time each stage took: the newest one, or a recorded one until the
+            demo has traffic. Select a stage to see the OpenTelemetry attributes it recorded.
           </p>
         </div>
         <div className="mt-12">
