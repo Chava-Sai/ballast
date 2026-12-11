@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, useRef, type FormEvent, type ReactNode } from "react";
 import { siGithub } from "simple-icons";
 import { DepartureBoard, useBoardRows } from "@/components/board/DepartureBoard";
 import { BallastLogo } from "@/components/brand";
@@ -37,6 +37,7 @@ import { Flywheel } from "@/components/landing/Flywheel";
 import { HeroNetwork } from "@/components/landing/HeroNetwork";
 import { RequestFlow } from "@/components/landing/RequestFlow";
 import { TextShimmer } from "@/components/loaders";
+import { GithubStarButton, ReviewPanel, requestReview } from "@/components/review";
 import { StackLogos } from "@/components/stack-logos";
 import { cx } from "@/components/ui";
 import { sendJson } from "@/lib/api";
@@ -117,9 +118,7 @@ function Nav() {
               {label}
             </a>
           ))}
-          <a href={REPO} className="hidden min-h-11 items-center gap-2 px-3 text-ink-2 hover:text-ink sm:inline-flex">
-            <GithubMark /> GitHub
-          </a>
+          <GithubStarButton className="mr-1 hidden min-h-9 sm:inline-flex" label="Star" />
           <Link
             href="/ops"
             className="pressable ml-2 inline-flex min-h-9 items-center rounded-[9px] bg-signal px-4 font-semibold text-storm hover:bg-signal-strong"
@@ -518,6 +517,7 @@ function Kiosk({ onDeparted }: { onDeparted: () => void }) {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ripple = useRipple();
+  const answeredRef = useRef(0);
 
   async function depart(text: string) {
     const q = text.trim();
@@ -532,6 +532,8 @@ function Kiosk({ onDeparted }: { onDeparted: () => void }) {
       }>("/api/chat/sync", "POST", { question: q });
       setResult({ answer: r.answer, traceId: r.meta?.trace_id });
       setQuestion("");
+      answeredRef.current += 1;
+      if (answeredRef.current === 2) window.setTimeout(() => requestReview(true), 1500);
       onDeparted();
       window.setTimeout(onDeparted, 700);
     } catch (e) {
@@ -913,10 +915,15 @@ function Closing() {
               <PrimaryLink href="/ops">
                 Open the control room <ArrowRight size={16} aria-hidden />
               </PrimaryLink>
-              <GhostLink href={REPO}>
-                <GithubMark /> View on GitHub
-              </GhostLink>
+              <GithubStarButton className="min-h-11 px-4 text-[15px]" />
             </div>
+            <p className="mt-4 text-[14px] text-ink-3">
+              Tried it?{" "}
+              <button type="button" onClick={() => requestReview()} className="draw-line text-ink-2 hover:text-ink">
+                Leave a quick review
+              </button>{" "}
+              — no account needed.
+            </p>
           </div>
           <pre className="w-full max-w-full overflow-x-auto rounded-[14px] border border-line bg-deep px-5 py-5 font-mono text-[14px] leading-[1.9] text-ink">
             <span className="text-ink-3">$ </span>git clone {REPO.replace("https://", "")}
@@ -950,6 +957,9 @@ function Footer() {
           <a href={REPO} className="hover:text-ink">
             GitHub
           </a>
+          <button type="button" onClick={() => requestReview()} className="hover:text-ink">
+            Give feedback
+          </button>
         </nav>
         <span>Demo data: a synthetic company handbook.</span>
       </div>
@@ -978,6 +988,7 @@ export default function Landing() {
         <Closing />
         <Footer />
       </div>
+      <ReviewPanel />
     </main>
   );
 }

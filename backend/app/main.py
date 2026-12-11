@@ -10,7 +10,7 @@ from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-from app.api import chat, documents, gateway_openai, keys, ops, prompts
+from app.api import chat, documents, gateway_openai, keys, ops, prompts, reviews
 from app.config import Settings, get_settings
 from app.container import Container
 from app.telemetry.logging import configure_logging, get_logger
@@ -47,7 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    for module in (chat, documents, gateway_openai, ops, prompts, keys):
+    for module in (chat, documents, gateway_openai, ops, prompts, keys, reviews):
         app.include_router(module.router)
 
     @app.get("/healthz", tags=["health"])

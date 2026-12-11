@@ -4,6 +4,7 @@ import { ArrowUp, CheckCircle2, CircleSlash, Database, ExternalLink, Shield, Thu
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { TextShimmer, TypingDots } from "@/components/loaders";
+import { requestReview } from "@/components/review";
 import { Badge, Card, cx, KV, StatusBadge } from "@/components/ui";
 import { fmtMs, fmtPct, fmtUsd, sendJson } from "@/lib/api";
 import { streamChat } from "@/lib/sse";
@@ -170,6 +171,17 @@ export default function ChatPage() {
   }
 
   const current = turns.find((t) => t.id === selected) ?? turns[turns.length - 1];
+
+  // After the second answered question, invite a review (once; "Not now" snoozes it for a week).
+  const answered = turns.filter((t) => t.done && !t.blocked && !t.error).length;
+  const invited = useRef(false);
+  useEffect(() => {
+    if (answered >= 2 && !invited.current) {
+      invited.current = true;
+      const t = window.setTimeout(() => requestReview(true), 1500);
+      return () => window.clearTimeout(t);
+    }
+  }, [answered]);
 
   return (
     <div className="grid h-[calc(100dvh-8.5rem)] gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">

@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquare,
+  MessageSquareHeart,
   Radar,
   ShieldAlert,
   Waypoints,
@@ -19,6 +20,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { FlapText } from "@/components/board/FlapText";
+import { GithubStarButton, ReviewPanel, requestReview } from "@/components/review";
 import { useApi } from "@/lib/api";
 import type { LiveState } from "@/lib/types";
 import { useAfter, useBackendStatus } from "@/lib/version";
@@ -168,8 +170,18 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="flex-1 overflow-y-auto">
           <NavList path={path} />
         </div>
-        <p className="px-3 text-[12px] text-ink-3">Observe · evaluate · decide · act</p>
+        <div className="space-y-2 border-t border-line px-1 pt-4">
+          <GithubStarButton className="w-full justify-center" label="Star" />
+          <button
+            type="button"
+            onClick={() => requestReview()}
+            className="pressable flex min-h-10 w-full items-center justify-center gap-2 rounded-[9px] text-[13.5px] text-ink-2 hover:bg-surface hover:text-ink"
+          >
+            <MessageSquareHeart size={15} aria-hidden /> Give feedback
+          </button>
+        </div>
       </aside>
+      <ReviewPanel />
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
@@ -188,6 +200,19 @@ export function Shell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <NavList path={path} onNavigate={() => setOpen(false)} />
+            <div className="mt-6 space-y-2 border-t border-line pt-4">
+              <GithubStarButton className="w-full justify-center" />
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  requestReview();
+                }}
+                className="pressable flex min-h-11 w-full items-center justify-center gap-2 rounded-[9px] text-[14px] text-ink-2 hover:bg-surface hover:text-ink"
+              >
+                <MessageSquareHeart size={15} aria-hidden /> Give feedback
+              </button>
+            </div>
           </div>
         </div>
       )}

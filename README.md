@@ -141,10 +141,10 @@ Add a free key from [console.groq.com](https://console.groq.com/keys) to `.env` 
 
 | Command | What it does |
 |---|---|
-| `make test` | 84 backend tests: router, quota, breakers, SLO math, canary statistics, cache invalidation, guardrails, API |
+| `make test` | 86 backend tests: router, quota, breakers, SLO math, canary statistics, cache invalidation, guardrails, API |
 | `make eval` | Offline quality gate against the committed baseline (runs in CI) |
 | `make eval-live` | The same suites against real Groq models |
-| `make e2e` | 45 Playwright tests in Chrome, including an axe accessibility audit of all 11 pages |
+| `make e2e` | 47 Playwright tests in Chrome, including an axe accessibility audit of all 11 pages |
 | `make demo-canary` | Traffic plus a bad prompt canary: watch it get rolled back |
 | `make demo-chaos` | Inject a Groq outage mid-traffic: watch the breaker open and traffic fail over |
 
@@ -157,8 +157,9 @@ Add a free key from [console.groq.com](https://console.groq.com/keys) to `.env` 
 | API (Google Cloud Run) | Free tier, scales to zero | $0 |
 | Container image storage | Two newest images kept | ~$0.07 |
 
-Usage is counted without accounts: Vercel Web Analytics (cookie-free) for visitors, and an anonymous daily
-visitor id per question that never stores an address (`scripts/usage_report.py`).
+Usage and feedback without accounts: Vercel Web Analytics (cookie-free) for visitors, an anonymous daily
+visitor id per question that never stores an address, and a rating panel (stars plus an optional comment,
+PII redacted) that appears after a visitor's second answer. `scripts/usage_report.py` prints all three.
 
 ---
 
