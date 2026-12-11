@@ -36,6 +36,7 @@ cat > "$STAGE/.env.yaml" <<EOF
 BALLAST_LLM_MODE: auto
 BALLAST_CORS_ORIGINS: '$ORIGINS'
 BALLAST_BUILD: '$BUILD'
+BALLAST_ONNX_THREADS: '1'  # matches --cpu 1 below; more threads only fight over one CPU
 EOF
 
 SECRETS=()

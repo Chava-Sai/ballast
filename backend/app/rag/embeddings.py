@@ -10,9 +10,11 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import math
+import os
 import re
 from collections import Counter
 from functools import cached_property
+from pathlib import Path
 from typing import Any, Protocol
 
 import numpy as np
@@ -30,18 +32,44 @@ class ModelBackend(Protocol):
     def cross_scores(self, query: str, docs: list[str]) -> list[float]: ...
 
 
+def available_cpus() -> int:
+    """CPUs this process may actually use: the cgroup CPU quota when there is one (containers),
+    else the affinity-aware count. `os.cpu_count()` reports the host and over-sizes thread pools."""
+    try:  # cgroup v2: "<quota> <period>" or "max <period>"
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
+        if quota != "max":
+            return max(1, math.ceil(int(quota) / int(period)))
+    except (OSError, ValueError):
+        pass
+    try:  # cgroup v1
+        quota_us = int(Path("/sys/fs/cgroup/cpu/cpu.cfs_quota_us").read_text())
+        period_us = int(Path("/sys/fs/cgroup/cpu/cpu.cfs_period_us").read_text())
+        if quota_us > 0 and period_us > 0:
+            return max(1, math.ceil(quota_us / period_us))
+    except (OSError, ValueError):
+        pass
+    count = os.process_cpu_count() if hasattr(os, "process_cpu_count") else os.cpu_count()
+    return max(1, count or 1)
+
+
 class FastEmbedBackend:
     dim = 384
+    # Re-rank in small batches: a batch pads every pair to its longest member, and on one or two
+    # threads that padding costs more than the extra calls (32 -> 4 measured 20% faster on 1 thread).
+    rerank_batch = 4
 
-    def __init__(self, dense_model: str, sparse_model: str, rerank_model: str, cache_dir: str) -> None:
+    def __init__(
+        self, dense_model: str, sparse_model: str, rerank_model: str, cache_dir: str, threads: int | None = None
+    ) -> None:
         self._names = (dense_model, sparse_model, rerank_model)
         self._cache_dir = cache_dir
+        self.threads = threads
 
     @cached_property
     def _dense(self) -> Any:
         from fastembed import TextEmbedding
 
-        return TextEmbedding(self._names[0], cache_dir=self._cache_dir)
+        return TextEmbedding(self._names[0], cache_dir=self._cache_dir, threads=self.threads)
 
     @cached_property
     def _sparse(self) -> Any:
@@ -53,7 +81,7 @@ class FastEmbedBackend:
     def _cross(self) -> Any:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-        return TextCrossEncoder(self._names[2], cache_dir=self._cache_dir)
+        return TextCrossEncoder(self._names[2], cache_dir=self._cache_dir, threads=self.threads)
 
     def warmup(self) -> None:
         self.embed_query("warmup")
@@ -76,7 +104,7 @@ class FastEmbedBackend:
     def cross_scores(self, query: str, docs: list[str]) -> list[float]:
         if not docs:
             return []
-        return [float(s) for s in self._cross.rerank(query, docs, batch_size=32)]
+        return [float(s) for s in self._cross.rerank(query, docs, batch_size=self.rerank_batch)]
 
 
 _TOKEN = re.compile(r"[a-z0-9$%]+")
@@ -172,7 +200,9 @@ class Models:
         return await asyncio.to_thread(run)
 
 
-def make_backend(kind: str, dense: str, sparse: str, rerank: str, cache_dir: str) -> ModelBackend:
+def make_backend(
+    kind: str, dense: str, sparse: str, rerank: str, cache_dir: str, threads: int | None = None
+) -> ModelBackend:
     if kind == "hash":
         return HashBackend()
-    return FastEmbedBackend(dense, sparse, rerank, cache_dir)
+    return FastEmbedBackend(dense, sparse, rerank, cache_dir, threads=threads)

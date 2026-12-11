@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     dense_model: str = "BAAI/bge-small-en-v1.5"
     sparse_model: str = "Qdrant/bm25"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    # Candidates the cross-encoder re-ranks. 12 keeps hit@3 and MRR on the golden set identical to 20
+    # at ~60% of the cost (see docs/benchmarks.md).
+    rerank_candidates: int = 12
+    # ONNX Runtime threads. None = the CPUs this container may actually use (cgroup quota), so a
+    # 1-vCPU Cloud Run instance doesn't spin a host-sized thread pool against a 1-CPU quota.
+    onnx_threads: int | None = None
 
     # Telemetry
     otlp_endpoint: str | None = None  # e.g. http://localhost:6006/v1/traces (Phoenix)

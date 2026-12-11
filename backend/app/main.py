@@ -62,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "mode": settings.effective_llm_mode,
             "chunks_indexed": await c.store.count_chunks(),
             "providers": sorted(c.gateway.providers),
+            "onnx_threads": c.onnx_threads,
         }
 
     @app.get("/version", tags=["health"])

@@ -40,11 +40,19 @@ class RetrievalResult:
 
 
 class Retriever:
-    def __init__(self, models: Models, store: VectorStore, candidates: int = 20, final_k: int = 8) -> None:
+    def __init__(
+        self,
+        models: Models,
+        store: VectorStore,
+        candidates: int = 12,
+        final_k: int = 8,
+        model: str = "Xenova/ms-marco-MiniLM-L-6-v2",
+    ) -> None:
         self.models = models
         self.store = store
         self.candidates = candidates
         self.final_k = final_k
+        self.model_name = model.split("/")[-1]
 
     async def retrieve(self, query: str) -> RetrievalResult:
         tracer = get_tracer()
@@ -89,7 +97,9 @@ class Retriever:
             timings["rerank"] = (time.perf_counter() - t0) * 1000
             span.set_attributes(
                 {
-                    "rerank.model": "ms-marco-MiniLM-L-6-v2",
+                    "rerank.model": self.model_name,
+                    "rerank.candidates": len(logits),
+                    "rerank.threads": getattr(self.models.backend, "threads", None) or 0,
                     "rerank.top_relevance": round(chunks[0].relevance, 4),
                     "rerank.top_docs": [c.doc_name for c in chunks[:3]],
                 }

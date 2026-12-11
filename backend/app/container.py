@@ -23,7 +23,7 @@ from app.gateway.ledger import Ledger
 from app.gateway.pricing import PriceBook
 from app.gateway.router import Gateway
 from app.kv import KVStore, make_kv
-from app.rag.embeddings import Models, make_backend
+from app.rag.embeddings import Models, available_cpus, make_backend
 from app.rag.ingest import Ingestor
 from app.rag.pipeline import ChatPipeline
 from app.rag.prompts import PromptRegistry
@@ -37,6 +37,7 @@ log = get_logger(__name__)
 
 class Container:
     span_exporter: QueueSpanExporter
+    onnx_threads: int
     models_cfg: dict[str, Any]
     kv: KVStore
     decisions: DecisionLog
@@ -97,18 +98,20 @@ class Container:
         c.guard_block_alone = float(guard.get("block_alone", 0.995))
         c.keys = KeyManager(c.kv)
 
+        c.onnx_threads = settings.onnx_threads or available_cpus()
         backend = make_backend(
             settings.embedding_backend,
             settings.dense_model,
             settings.sparse_model,
             settings.rerank_model,
             str(settings.models_cache_dir),
+            threads=c.onnx_threads,
         )
         c.models = Models(backend)
         c.store = VectorStore(c.models.dim, url=settings.qdrant_url, path=settings.qdrant_path)
         await asyncio.to_thread(c.store.ensure_collections)
         c.cache = AnswerCache(c.store, c.models)
-        c.retriever = Retriever(c.models, c.store)
+        c.retriever = Retriever(c.models, c.store, candidates=settings.rerank_candidates, model=settings.rerank_model)
         c.context_budget_tokens = 1200
         c.min_answerable_relevance = 0.01  # calibrated on the golden set (docs/evals.md)
         c.prompts = PromptRegistry()
@@ -133,6 +136,11 @@ class Container:
         if s.seed_corpus_on_startup:
             reports = await self.ingestor.seed(s.corpus_dir)
             log.info("corpus_seeded", documents=len(reports))
+        # Load every model now (the cross-encoder otherwise loads on the first question, ~2 s).
+        warmup = getattr(self.models.backend, "warmup", None)
+        if callable(warmup):
+            await asyncio.to_thread(warmup)
+            log.info("models_warm", onnx_threads=self.onnx_threads)
         self._background.append(asyncio.create_task(drain_spans_forever(self.span_exporter)))
         self._background.append(asyncio.create_task(self.ledger.run_forever()))
         if s.eval_worker_enabled:
