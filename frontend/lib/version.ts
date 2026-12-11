@@ -43,3 +43,13 @@ export function useBackendStatus(): BackendStatus {
   }, []);
   return status;
 }
+
+/** True once `ms` have passed since mount: lets a pending state turn into an explanation. */
+export function useAfter(ms: number): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDone(true), ms);
+    return () => window.clearTimeout(t);
+  }, [ms]);
+  return done;
+}

@@ -75,3 +75,21 @@ flowchart LR
 | `app/evals/groundedness.py` | tier-1 claim verifier |
 | `app/control/*` | SLOs, canary, degradation, gaps, decision log, loop |
 | `app/evals/offline.py` | offline suites + CI gate |
+
+## Project layout
+
+```
+backend/app/
+  gateway/    router, quota tracker, breakers, pricing, providers (Groq/OpenAI-compatible/simulated), keys
+  rag/        chunking, embeddings, Qdrant store, retriever, packing, prompts registry, pipeline
+  evals/      tier-1 verifier, LLM judge, calibration, worker, offline harness (CI gate)
+  control/    SLO engine, canary controller, degradation ladder, gap detector, decision log, loop
+  guardrails/ PII, injection (direct + indirect), policy
+  cache/      provenance-aware answer cache
+  telemetry/  OpenTelemetry tracing, Prometheus metrics, logging, content capture
+backend/config/   models.yaml · pricing.yaml · slos.yaml · prompts/*.yaml
+frontend/         Next.js: landing page, chat, knowledge base, 8 ops views, Playwright e2e/
+data/             demo corpus · golden QA set · red-team set
+deploy/           docker-compose, Prometheus, Grafana dashboard
+docs/             architecture, ADRs, benchmarks
+```

@@ -43,7 +43,7 @@ import { sendJson } from "@/lib/api";
 import bench from "@/lib/benchmarks.json";
 import { STATUS_COLOR, type BoardStatus } from "@/lib/board";
 import live from "@/lib/live-eval.json";
-import { useBackendStatus } from "@/lib/version";
+import { useAfter, useBackendStatus } from "@/lib/version";
 
 const REPO = "https://github.com/Chava-Sai/ballast";
 const container = "mx-auto w-full max-w-[1200px] px-5 sm:px-8";
@@ -160,11 +160,13 @@ function CommandChip() {
 
 function Hero({ total }: { total: number | null }) {
   const backend = useBackendStatus();
+  // Cloud Run scales to zero: the first visitor after a quiet spell waits for a cold start
+  const slow = useAfter(2500);
   const status =
     backend === "updating"
       ? "backend updating, live data may be incomplete"
-      : backend === "offline" && total === null
-        ? "API waking up…"
+      : total === null && (slow || backend === "offline")
+        ? "waking the server from sleep (cold start, a few seconds)…"
         : total === null
           ? "connecting…"
           : total === 0
@@ -757,7 +759,8 @@ function Results() {
     },
     {
       value: `$${live.avg_cost_usd.toFixed(5)}`,
-      label: `per answer at list price, ${Math.round(live.p50_latency_ms)} ms median latency`,
+      // hosted median after the re-rank fix: docs/production-latency.md
+      label: "per answer at list price, 0.9 s median end to end on the 1-vCPU hosted demo",
     },
   ];
   return (
@@ -798,8 +801,8 @@ const COSTS: { item: string; plan: string; cost: string }[] = [
   },
   {
     item: "Container image storage",
-    plan: "0.6 GB stored, 0.5 GB free; old images cleaned up automatically",
-    cost: "~$0.01",
+    plan: "Two newest images kept (~1.2 GB), 0.5 GB free; older ones deleted daily",
+    cost: "~$0.07",
   },
 ];
 
@@ -811,7 +814,7 @@ function Cost() {
           <p className={cx(tag, "text-teal")}>Cost</p>
           <h2 className={cx(h2, "mt-3")}>What it costs to run</h2>
           <p className={cx(lead, "mt-4")}>
-            About one cent a month for this public demo, and nothing at all on your own laptop. At list price each answer would cost $
+            Under ten cents a month for this public demo, and nothing at all on your own laptop. At list price each answer would cost $
             {live.avg_cost_usd.toFixed(5)}; Ballast tracks that shadow bill for you.
           </p>
         </div>
@@ -838,7 +841,7 @@ function Cost() {
               <tr className="bg-surface">
                 <td className="px-5 py-4 font-semibold text-ink">Total</td>
                 <td className="hidden px-5 py-4 text-ink-3 sm:table-cell">Self-hosted with Docker or make: $0</td>
-                <td className="tabular px-5 py-4 text-right font-semibold text-ink">~$0.01</td>
+                <td className="tabular px-5 py-4 text-right font-semibold text-ink">~$0.07</td>
               </tr>
             </tbody>
           </table>

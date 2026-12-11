@@ -21,7 +21,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { FlapText } from "@/components/board/FlapText";
 import { useApi } from "@/lib/api";
 import type { LiveState } from "@/lib/types";
-import { useBackendStatus } from "@/lib/version";
+import { useAfter, useBackendStatus } from "@/lib/version";
 import { LivePulse } from "./loaders";
 import { BallastLogo } from "./brand";
 import { cx, StatusBadge, type Status } from "./ui";
@@ -54,9 +54,11 @@ const LEVEL_STATUS: Record<number, Status> = { 0: "good", 1: "warning", 2: "seri
 function StatusStrip() {
   const { data, error, version } = useApi<LiveState>("/api/ops/live", 4000);
   const backend = useBackendStatus();
+  const slow = useAfter(2500);
   if (backend === "updating") return <StatusBadge status="warning" label="Backend updating…" />;
+  if (error && !slow) return <span className="text-xs text-ink-3">Connecting…</span>;
   if (error) return <StatusBadge status="critical" label="API unreachable" />;
-  if (!data) return <span className="text-xs text-ink-3">Connecting…</span>;
+  if (!data) return <span className="text-xs text-ink-3">{slow ? "Waking the API from sleep (cold start)…" : "Connecting…"}</span>;
   const level = data.degradation.level;
   const openBreakers = data.gateway.breakers.filter((b) => b.state !== "closed");
   const primary = data.gateway.deployments.filter((d) => d.tier !== "guard" && d.available);

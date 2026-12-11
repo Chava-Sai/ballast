@@ -30,7 +30,7 @@ test("hero, diagrams, guide, live board, features, results, cost and FAQ render 
   await expect(page.locator("#features h3")).toHaveCount(6);
   await expect(page.locator("#results dd").first()).toBeVisible();
   await expect(page.locator("#cost tbody tr")).toHaveCount(5);
-  await expect(page.locator("#cost")).toContainText("~$0.01");
+  await expect(page.locator("#cost")).toContainText("~$0.07");
   await expect(page.locator("#faq details")).toHaveCount(6);
   expect(errors).toEqual([]);
 });
@@ -66,6 +66,19 @@ test("deploy skew: an older API shows 'backend updating' until versions match", 
   await page.unroute(/\/version$/);
   await page.goto("/");
   await expect(page.getByRole("status").filter({ hasText: "Live demo" })).not.toContainText("updating");
+});
+
+test("a slow cold start explains itself instead of sitting on 'connecting'", async ({ page }) => {
+  // hold the board's first data for 5 s, as Cloud Run does while it starts an instance
+  await page.route(/\/api\/ops\/traces\?limit=7/, async (route) => {
+    await new Promise((r) => setTimeout(r, 5000));
+    await route.continue();
+  });
+  await page.goto("/");
+  const pill = page.getByRole("status").filter({ hasText: "Live demo" });
+  await expect(pill).toContainText("connecting");
+  await expect(pill).toContainText("waking the server", { timeout: 4000 });
+  await expect(pill).toContainText("traced", { timeout: 15000 });
 });
 
 test("the control-loop flywheel explains each stage", async ({ page }) => {
