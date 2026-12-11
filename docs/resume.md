@@ -5,53 +5,35 @@
 Next.js, three.js / React Three Fiber, Playwright, Docker, GitHub Actions
 Live demo: https://ballast-llmops.vercel.app · Code: https://github.com/Chava-Sai/ballast
 
-## Resume bullets (pick 3–4; every number is reproducible with `make benchmark` / `make eval`)
+## Resume bullets (every number is reproducible with `make benchmark`, `make eval` or `make eval-live`)
 
-- Built a **closed-loop LLMOps control plane** for a RAG assistant that evaluates every answer and acts
-  automatically. It runs SLO burn-rate alerting, Bayesian canary analysis and a 4-level degradation ladder,
-  and **auto-rolled back a hallucination-prone prompt within ~10 canary samples**, with every action written
-  to an auditable decision log.
-- Engineered a **quota-aware LLM gateway from scratch** (httpx; no proxy library after LiteLLM's 2026
-  PyPI compromises). It parses Groq rate-limit headers to predict capacity before each call, routes by
-  query complexity, and fails over through per-provider circuit breakers. Under free-tier limits it
-  **served 4× more requests than a naive client with 0 provider 429s (vs 70)**.
-- Designed a **provenance-aware, quality-gated semantic cache**. Cached answers track the content hashes
-  of the chunks they cite, so a document edit invalidated **4% of cached answers instead of 100%**. Cache
-  hits return in **~1.6 ms (≈250× faster)**, and ungrounded answers are never admitted.
-- Implemented **tiered, zero-quota evaluation**. A local claim-level groundedness verifier (cross-encoder +
-  numeric/entity consistency, ~7 ms/answer) runs on 100% of traffic and catches **96–100% of injected
-  fabrications at 0% false positives**. A sampled LLM judge runs only when quota headroom exists, and
-  Cohen's κ calibrates the two tiers.
-- Instrumented the pipeline with **OpenTelemetry GenAI semantic conventions** (per-stage spans, token and
-  cost attributes), Prometheus metrics with a Grafana dashboard, and **shadow billing** against versioned
-  price tables (cost per *grounded* answer, per prompt version, per API key).
-- Shipped a **CI quality gate**: 86 backend tests plus offline retrieval, answer and red-team suites against a
-  committed baseline. Results: hit@3 100%, MRR 0.99, 100% block rate on 15 prompt-injection attacks with
-  0% false positives, plus pip-audit and an SBOM. Also includes **indirect prompt-injection quarantine**
-  for uploaded documents.
-- *(Frontend-leaning roles)* Designed the operator UI as a **live 3D split-flap departure board**: React
-  Three Fiber with a custom GLSL flap shader and 350 flap cells (1,050 instanced quads) rendered on demand. Each row is a real
-  request; clicking it opens the request's OpenTelemetry trace. An accessible HTML fallback covers phones,
-  reduced motion and no-WebGL browsers, and **47 Playwright tests** (including an axe-core WCAG 2.1 AA audit of every
-  page) run in a real browser.
-- **Verified on real Groq models** (gpt-oss-20b/120b, free tier): 97.9% key-fact accuracy, 97.9%
-  grounded, 100% of injection attacks blocked with 0% false positives, p50 496 ms, $0.00012 per answer.
-- **Found and fixed a production-only bottleneck from traces:** on the 1-vCPU hosted demo the
-  cross-encoder re-rank took 1.3 s per request (0.12 s locally). Diagnosed ONNX Runtime thread
-  oversubscription under the container's CPU quota; sizing threads to the cgroup quota, re-ranking
-  12 candidates (golden-set quality unchanged) and warming models at startup cut re-ranking **2.9×**
-  (1,281 → 441 ms) and end-to-end latency **48%** (1.67 → 0.88 s).
-  The first live run exposed what the simulator could not: Groq rejects streaming for Prompt Guard 2 (the
-  classifier was silently failing open), real-model typography broke exact-match checks, and Prompt Guard
-  over-flagged a benign prompt at 0.9857. I fixed each with tests, including per-model streaming negotiation
-  in the gateway and a corroboration policy for classifier verdicts.
+- Built **Ballast**, a production LLMOps platform for a RAG assistant that evaluates every answer and
+  fixes itself: SLO burn-rate alerts, Bayesian canary rollouts and circuit breakers **automatically rolled
+  back a regressing prompt after 11 requests**, with every decision logged with its evidence.
+- Engineered a **quota-aware LLM gateway from scratch** (no proxy library) that reads provider rate-limit
+  headers to route before failing: **4× more requests than a standard client on Groq's free tier with 0
+  rate-limit errors**, and **1 error instead of 350** when the provider tightens its limits.
+- Shipped grounded RAG (hybrid dense + BM25 retrieval, cross-encoder re-ranking) with a **claim-level
+  verifier on 100% of traffic at zero model cost**: **97.9% key-fact accuracy** on real models, **96% of
+  fabricated numbers caught**, **100% of prompt-injection attacks blocked** with 0% false positives.
+- Traced every request with **OpenTelemetry** and used the traces to fix a production-only bottleneck
+  (ONNX thread oversubscription on a 1-vCPU container), cutting re-rank latency **2.9×** (1,281 → 441 ms)
+  and end-to-end latency **48%**; deployed on Vercel and Cloud Run for **~$0.07/month** with an eval-gated
+  CI (86 backend and 47 end-to-end tests).
 
-## Shorter variant (2 bullets)
-- Built Ballast, a self-healing LLM platform: a quota-aware gateway (4× throughput, 0 rate-limit errors
-  on Groq's free tier), a provenance-aware semantic cache (≈250× faster hits; edits invalidate 4% instead
-  of 100%), and a control loop that auto-rolls back regressing prompts via Bayesian canary analysis.
-- Added OpenTelemetry GenAI tracing, shadow billing, SLO burn-rate alerting, tiered evals (local verifier
-  on 100% of traffic plus a quota-aware LLM judge) and a CI eval gate (hit@3 100%, 100% injection block rate).
+Optional, depending on the role:
+- *(Backend / infra)* Designed a **provenance-aware semantic cache**: answers remember the chunks they
+  cite, so a document edit invalidates **4% of cached answers instead of 100%**; exact hits return in
+  **~1 ms**, and ungrounded answers are never cached.
+- *(Frontend)* Built the product site and control room in **Next.js 16 / React 19**: interactive diagrams
+  driven by live trace data, a **3D split-flap board in React Three Fiber**, and an axe-core WCAG 2.1 AA
+  audit of every page in CI.
+
+## Portfolio
+
+**Card:** *Ballast: an AI app that fixes itself.* A reliability layer for LLM apps: a quota-aware gateway,
+answers fact-checked claim by claim, and a control loop that reroutes, rolls back and repairs on its own.
+Live on Groq's free tier for about $0.07 a month.
 
 ## Talking points for interviews
 1. **Why build the gateway yourself?** We needed raw rate-limit headers and per-attempt control.
