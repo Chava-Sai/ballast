@@ -25,7 +25,7 @@ Live demo: https://ballast-llmops.vercel.app · Code: https://github.com/Chava-S
 - Instrumented the pipeline with **OpenTelemetry GenAI semantic conventions** (per-stage spans, token and
   cost attributes), Prometheus metrics with a Grafana dashboard, and **shadow billing** against versioned
   price tables (cost per *grounded* answer, per prompt version, per API key).
-- Shipped a **CI quality gate**: 79 backend tests plus offline retrieval, answer and red-team suites against a
+- Shipped a **CI quality gate**: 80 backend tests plus offline retrieval, answer and red-team suites against a
   committed baseline. Results: hit@3 100%, MRR 0.99, 100% block rate on 15 prompt-injection attacks with
   0% false positives, plus pip-audit and an SBOM. Also includes **indirect prompt-injection quarantine**
   for uploaded documents.

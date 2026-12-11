@@ -45,6 +45,21 @@ async def test_sse_stream_and_trace_waterfall(harness: AppHarness) -> None:
     assert detail["llm_calls"] and detail["evals"][0]["evaluator"] == "local_support"
 
 
+async def test_requests_marked_unsampled_upstream_are_still_traced(harness: AppHarness) -> None:
+    # Cloud Run's front end forwards a traceparent flagged not-sampled (trailing "-00")
+    upstream = "4bf92f3577b34da6a3ce929d0e0e4736"
+    r = await harness.client.post(
+        "/api/chat/sync",
+        json={"question": "How many sick days do employees get?"},
+        headers={"traceparent": f"00-{upstream}-00f067aa0ba902b7-00"},
+    )
+    assert r.status_code == 200, r.text
+    trace_id = r.json()["meta"]["trace_id"]
+    assert trace_id == upstream  # joins the caller's trace
+    detail = (await harness.client.get(f"/api/ops/traces/{trace_id}")).json()
+    assert {"chat.request", "retrieval.hybrid", "eval.groundedness"} <= {s["name"] for s in detail["spans"]}
+
+
 async def test_provenance_aware_cache_invalidation(harness: AppHarness) -> None:
     meal_q = "What is the daily meal limit for domestic business travel?"
     pwd_q = "Which password manager does Acme use?"

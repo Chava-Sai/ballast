@@ -20,6 +20,7 @@ from opentelemetry import trace
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, SpanExporter, SpanExportResult
+from opentelemetry.sdk.trace.sampling import ALWAYS_ON, ParentBased
 from opentelemetry.trace import Span, Status, StatusCode
 
 from app.telemetry.logging import get_logger
@@ -114,7 +115,12 @@ def setup_tracing(service_name: str, otlp_endpoint: str | None) -> QueueSpanExpo
     global _tracer_provider, _queue_exporter
     if _tracer_provider is not None and _queue_exporter is not None:
         return _queue_exporter
-    provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
+    # Record every request, even when an upstream proxy marks it unsampled. Cloud Run's front end sends
+    # a W3C `traceparent` that is often flagged not-sampled; the default parent-based sampler would then
+    # make every span non-recording (valid trace id, nothing exported) and the trace store stays empty.
+    # Requests still join the caller's trace id, so they correlate with the platform's own traces.
+    sampler = ParentBased(root=ALWAYS_ON, remote_parent_not_sampled=ALWAYS_ON)
+    provider = TracerProvider(resource=Resource.create({"service.name": service_name}), sampler=sampler)
     exporter = QueueSpanExporter()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
     if otlp_endpoint:
