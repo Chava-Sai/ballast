@@ -31,9 +31,11 @@ fi
 ORIGINS='["http://localhost:3000"'
 [ -n "$CORS_ORIGIN" ] && ORIGINS="$ORIGINS, \"$CORS_ORIGIN\""
 ORIGINS="$ORIGINS]"
+BUILD="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 cat > "$STAGE/.env.yaml" <<EOF
 BALLAST_LLM_MODE: auto
 BALLAST_CORS_ORIGINS: '$ORIGINS'
+BALLAST_BUILD: '$BUILD'
 EOF
 
 SECRETS=()

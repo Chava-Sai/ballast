@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Barlow, Barlow_Condensed, Instrument_Serif } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// Barlow 400/500/600 for the interface, Instrument Serif for display headlines, Barlow Condensed 700
-// for the split-flap lettering only. Code and labels use the system monospace.
-const barlow = Barlow({ variable: "--font-barlow", subsets: ["latin"], weight: ["400", "500", "600"] });
+// Geist (variable) for the interface and headlines, Geist Mono for labels, data and code, and
+// Barlow Condensed 700 for the split-flap lettering only.
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const condensed = Barlow_Condensed({ variable: "--font-condensed", subsets: ["latin"], weight: ["700"] });
-const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: ["400"] });
 
 export const metadata: Metadata = {
   title: "Ballast · Self-healing reliability for LLM apps",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${barlow.variable} ${condensed.variable} ${instrument.variable} h-full`}>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${condensed.variable} h-full`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

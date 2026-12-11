@@ -5,12 +5,17 @@
  * time that stage really took (from the request's OpenTelemetry spans); selecting a node opens a
  * glass panel with that stage's real span attributes. Branches: a cache hit returns early (teal),
  * a blocked prompt never reaches a model (coral). Connectors flow; reduced motion stops them.
+ * Until the demo has a request of its own (right after a cold start, or with the API offline) it
+ * shows a real request recorded from the live demo, labelled as such, instead of invented values.
  */
 
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { cx } from "@/components/ui";
 import { useApi } from "@/lib/api";
+import sample from "@/lib/sample-trace.json";
 import type { SpanRow, TraceRow } from "@/lib/types";
+
+type MiniSpan = Pick<SpanRow, "name" | "start_time" | "end_time" | "duration_ms" | "attributes">;
 
 type StageId = "request" | "guard" | "exact" | "semantic" | "retrieve" | "route" | "generate" | "verify" | "answer";
 
@@ -35,9 +40,9 @@ const xOf = (i: number) => X0 + i * STEP;
 
 const t = (iso: string) => Date.parse(iso.endsWith("Z") || iso.includes("+") ? iso : `${iso}Z`);
 
-function stageSpans(spans: SpanRow[]): Record<StageId, SpanRow[]> {
+function stageSpans(spans: MiniSpan[]): Record<StageId, MiniSpan[]> {
   const answers = spans.filter((s) => s.name.startsWith("chat ") && !/guard/i.test(s.name));
-  const within = (outer: SpanRow, inner: SpanRow) =>
+  const within = (outer: MiniSpan, inner: MiniSpan) =>
     t(inner.start_time) >= t(outer.start_time) && t(inner.end_time) <= t(outer.end_time) + 1;
   return {
     request: spans.filter((s) => s.name === "chat.request"),
@@ -52,7 +57,7 @@ function stageSpans(spans: SpanRow[]): Record<StageId, SpanRow[]> {
   };
 }
 
-function durationOf(id: StageId, groups: Record<StageId, SpanRow[]>): number | null {
+function durationOf(id: StageId, groups: Record<StageId, MiniSpan[]>): number | null {
   const xs = groups[id];
   if (!xs.length) return null;
   if (id === "route") {
@@ -64,7 +69,7 @@ function durationOf(id: StageId, groups: Record<StageId, SpanRow[]>): number | n
 
 const fmt = (ms: number | null) => (ms == null ? "–" : ms < 0.1 ? "<0.1 ms" : ms < 10 ? `${ms.toFixed(1)} ms` : `${Math.round(ms)} ms`);
 
-function attributesOf(spans: SpanRow[]): [string, string][] {
+function attributesOf(spans: MiniSpan[]): [string, string][] {
   const out: [string, string][] = [];
   for (const s of spans) {
     for (const [k, v] of Object.entries(s.attributes ?? {})) {
@@ -79,24 +84,26 @@ function attributesOf(spans: SpanRow[]): [string, string][] {
   return out.sort((a, b) => rank(a[0]) - rank(b[0])).slice(0, 9);
 }
 
-const EXAMPLE: Partial<Record<StageId, [string, string][]>> = {
-  guard: [["guardrail.injection_score", "0.0"], ["guardrail.classifier", "llama-prompt-guard-2-86m"], ["guardrail.decision", "allow"]],
-  retrieve: [["retrieval.strategy", "dense+bm25 rrf"], ["rerank.model", "ms-marco-MiniLM-L-6-v2"], ["pack.tokens", "93"], ["pack.budget", "1200"]],
-  route: [["ballast.route.requested_tier", "small"], ["ballast.route.estimated_tokens", "825"], ["ballast.route.degradation_level", "0"]],
-  generate: [["gen_ai.provider.name", "groq"], ["gen_ai.request.model", "openai/gpt-oss-20b"], ["gen_ai.request.max_tokens", "700"]],
-  verify: [["eval.score", "1.0"], ["eval.claims", "1"], ["eval.unsupported", "0"]],
-};
+const SAMPLE_GROUPS = stageSpans(sample.spans as MiniSpan[]);
+const RECORDED_ON = new Date(`${sample.recorded_at}T00:00:00Z`).toLocaleDateString("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 export function RequestFlow() {
   const answered = useApi<{ items: TraceRow[] }>("/api/ops/traces?limit=20&cache=miss&status=ok", 15000);
   const trace = useMemo(() => answered.data?.items.find((x) => x.deployment && !x.abstained) ?? null, [answered.data]);
   const detail = useApi<{ spans: SpanRow[] }>(trace ? `/api/ops/traces/${trace.id}` : null, 15000);
-  const groups = useMemo(() => (detail.data ? stageSpans(detail.data.spans) : null), [detail.data]);
+  // spans are written a moment after the trace row: until they land, keep showing the recording
+  const liveGroups = useMemo(() => (detail.data?.spans.length ? stageSpans(detail.data.spans) : null), [detail.data]);
+  const live = !!liveGroups && !!trace;
+  const groups = liveGroups ?? SAMPLE_GROUPS;
   const [selected, setSelected] = useState<StageId>("route");
 
   const stage = STAGES.find((s) => s.id === selected)!;
-  const attrs = groups ? attributesOf(groups[selected]) : (EXAMPLE[selected] ?? []);
-  const live = !!groups;
+  const attrs = attributesOf(groups[selected]);
 
   const choose = (id: StageId) => setSelected(id);
   const onKey = (e: KeyboardEvent, id: StageId) => {
@@ -123,18 +130,17 @@ export function RequestFlow() {
           {/* cache-hit branches */}
           <path d={cacheArc} fill="none" stroke="#2dd4bf" strokeOpacity="0.5" strokeWidth="1.5" className="flow-dash" />
           <path d={semArc} fill="none" stroke="#2dd4bf" strokeOpacity="0.35" strokeWidth="1.5" className="flow-dash" />
-          <text x={(xOf(2) + xOf(8)) / 2} y={Y - 100} textAnchor="middle" fontSize="11" fill="#2dd4bf" fontFamily="ui-monospace, monospace">
+          <text x={(xOf(2) + xOf(8)) / 2} y={Y - 100} textAnchor="middle" fontSize="11" fill="#2dd4bf" fontFamily="var(--font-geist-mono), ui-monospace, monospace">
             cache hit → answer in ~1 ms, no model call
           </text>
           {/* blocked branch */}
           <path d={blockPath} stroke="#f87171" strokeOpacity="0.55" strokeWidth="1.5" className="flow-dash" />
           <rect x={xOf(1) - 46} y={Y + 78} width="92" height="30" rx="8" fill="#10141b" stroke="#f87171" strokeOpacity="0.5" />
-          <text x={xOf(1)} y={Y + 97} textAnchor="middle" fontSize="11" fill="#f87171" fontFamily="ui-monospace, monospace">blocked</text>
+          <text x={xOf(1)} y={Y + 97} textAnchor="middle" fontSize="11" fill="#f87171" fontFamily="var(--font-geist-mono), ui-monospace, monospace">blocked</text>
 
           {STAGES.map((s, i) => {
             const active = s.id === selected;
-            const ms = groups ? durationOf(s.id, groups) : null;
-            const shown = ms != null ? fmt(ms) : live ? "–" : `step ${i + 1}`;
+            const shown = fmt(durationOf(s.id, groups));
             return (
               <g
                 key={s.id}
@@ -156,10 +162,10 @@ export function RequestFlow() {
                   stroke={active ? "#ffd21f" : "#313a49"}
                   strokeWidth={active ? 1.6 : 1}
                 />
-                <text x={xOf(i)} y={Y - 4} textAnchor="middle" fontSize="12.5" fontWeight={active ? 600 : 500} fill="#eef2f7" fontFamily="var(--font-barlow)">
+                <text x={xOf(i)} y={Y - 4} textAnchor="middle" fontSize="12.5" fontWeight={active ? 600 : 500} fill="#eef2f7" fontFamily="var(--font-geist)">
                   {`${s.name} `}
                 </text>
-                <text x={xOf(i)} y={Y + 14} textAnchor="middle" fontSize="10.5" fill={active ? "#ffd21f" : "#8b97a8"} fontFamily="ui-monospace, monospace">
+                <text x={xOf(i)} y={Y + 14} textAnchor="middle" fontSize="10.5" fill={active ? "#ffd21f" : "#8b97a8"} fontFamily="var(--font-geist-mono), ui-monospace, monospace">
                   {shown}
                 </text>
               </g>
@@ -173,14 +179,21 @@ export function RequestFlow() {
         <div>
           <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-signal">{stage.name}</p>
           <p className="mt-2 text-[16px] leading-[1.6] text-ink-2">{stage.about}</p>
-          {live && trace && (
-            <p className="mt-4 text-[13px] text-ink-3">
-              From the newest answered request: <span className="text-ink-2">“{trace.query_text}”</span>
-            </p>
-          )}
+          <p className="mt-4 text-[13px] text-ink-3">
+            {live && trace ? (
+              <>
+                From the newest answered request: <span className="text-ink-2">“{trace.query_text}”</span>
+              </>
+            ) : (
+              <>
+                Recorded on the live demo on {RECORDED_ON}: <span className="text-ink-2">“{sample.trace.query_text}”</span>. Send a
+                request below and this switches to yours.
+              </>
+            )}
+          </p>
         </div>
         <div>
-          <p className="text-[12px] text-ink-3">{live ? "OpenTelemetry attributes on this stage's spans" : "Example attributes (API offline)"}</p>
+          <p className="text-[12px] text-ink-3">OpenTelemetry attributes on this stage&rsquo;s spans{live ? "" : " (recorded)"}</p>
           {attrs.length ? (
             <dl className="mt-2 divide-y divide-line/70 rounded-[12px] border border-line bg-deep/60">
               {attrs.map(([k, v]) => (

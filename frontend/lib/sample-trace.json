@@ -1,0 +1,255 @@
+{
+ "recorded_at": "2026-12-11",
+ "trace": {
+  "id": "6cd5ea7155199d9ae8e2bc06afab29c9",
+  "query_text": "How many PTO days do full-time employees get per year?",
+  "deployment": "groq-small",
+  "model": "openai/gpt-oss-20b",
+  "latency_ms": 2741.6
+ },
+ "spans": [
+  {
+   "name": "chat.request",
+   "start_time": "2026-12-11T06:12:46.233868",
+   "end_time": "2026-12-11T06:12:48.981061",
+   "duration_ms": 2747.192787,
+   "attributes": {
+    "ballast.route": "chat",
+    "ballast.prompt_version": "v2",
+    "ballast.canary": false,
+    "ballast.complexity": 0.016,
+    "ballast.tier": "small",
+    "ballast.status": "ok",
+    "ballast.latency_ms": 2741.623537999999,
+    "ballast.cache": "miss",
+    "ballast.cost_usd": 0.00011791
+   }
+  },
+  {
+   "name": "guardrail.input",
+   "start_time": "2026-12-11T06:12:46.234099",
+   "end_time": "2026-12-11T06:12:46.234236",
+   "duration_ms": 0.136803,
+   "attributes": {
+    "guardrail.pii": [],
+    "guardrail.injection_score": 0.0,
+    "guardrail.rules": [],
+    "guardrail.blocked": false
+   }
+  },
+  {
+   "name": "cache.lookup.exact",
+   "start_time": "2026-12-11T06:12:46.234360",
+   "end_time": "2026-12-11T06:12:46.238069",
+   "duration_ms": 3.709309,
+   "attributes": {
+    "cache.hit": false
+   }
+  },
+  {
+   "name": "gateway.route",
+   "start_time": "2026-12-11T06:12:46.235886",
+   "end_time": "2026-12-11T06:12:46.463952",
+   "duration_ms": 228.066492,
+   "attributes": {
+    "ballast.route.requested_tier": "small",
+    "ballast.route.purpose": "guard",
+    "ballast.route.priority": "high",
+    "ballast.route.estimated_tokens": 27,
+    "ballast.route.candidates": [
+     "guard"
+    ],
+    "ballast.route.skipped": [
+     "<none>"
+    ],
+    "ballast.route.degradation_level": 0,
+    "ballast.mode": "live",
+    "ballast.route.selected": "guard",
+    "ballast.route.fallback_used": false,
+    "ballast.route.attempts": [
+     "guard:ok"
+    ]
+   }
+  },
+  {
+   "name": "chat meta-llama/llama-prompt-guard-2-86m",
+   "start_time": "2026-12-11T06:12:46.235979",
+   "end_time": "2026-12-11T06:12:46.463684",
+   "duration_ms": 227.704778,
+   "attributes": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "groq",
+    "gen_ai.request.model": "meta-llama/llama-prompt-guard-2-86m",
+    "gen_ai.request.max_tokens": 8,
+    "gen_ai.request.temperature": 0.0,
+    "ballast.deployment": "guard",
+    "ballast.purpose": "guard",
+    "gen_ai.response.model": "meta-llama/llama-prompt-guard-2-86m",
+    "gen_ai.usage.input_tokens": 15,
+    "gen_ai.usage.output_tokens": 0,
+    "gen_ai.usage.cache_read.input_tokens": 0,
+    "gen_ai.response.finish_reasons": [
+     "stop"
+    ],
+    "ballast.cost_usd": 6e-07,
+    "ballast.price_version": "2026-12-10",
+    "ballast.ttft_ms": 227.524700999993,
+    "ballast.ratelimit.remaining_requests": 14399,
+    "ballast.ratelimit.remaining_tokens": 14974
+   }
+  },
+  {
+   "name": "retrieval.hybrid",
+   "start_time": "2026-12-11T06:12:46.238317",
+   "end_time": "2026-12-11T06:12:46.269686",
+   "duration_ms": 31.36956,
+   "attributes": {
+    "retrieval.strategy": "dense+bm25 rrf",
+    "retrieval.candidates": 20,
+    "retrieval.embedding_model": "bge-small-en-v1.5"
+   }
+  },
+  {
+   "name": "retrieval.rerank",
+   "start_time": "2026-12-11T06:12:46.269952",
+   "end_time": "2026-12-11T06:12:48.551650",
+   "duration_ms": 2281.698191,
+   "attributes": {
+    "rerank.model": "ms-marco-MiniLM-L-6-v2",
+    "rerank.top_relevance": 0.9999,
+    "rerank.top_docs": [
+     "employee-handbook.md",
+     "employee-handbook.md",
+     "employee-handbook.md"
+    ]
+   }
+  },
+  {
+   "name": "cache.lookup.semantic",
+   "start_time": "2026-12-11T06:12:48.552368",
+   "end_time": "2026-12-11T06:12:48.554018",
+   "duration_ms": 1.650774,
+   "attributes": {
+    "cache.hit": false,
+    "cache.reason": "no candidate above threshold",
+    "cache.threshold": 0.92
+   }
+  },
+  {
+   "name": "guardrail.classifier",
+   "start_time": "2026-12-11T06:12:48.554185",
+   "end_time": "2026-12-11T06:12:48.554222",
+   "duration_ms": 0.036982,
+   "attributes": {
+    "guardrail.classifier": "llama-prompt-guard-2-86m",
+    "guardrail.score": 0.00035015909816138446,
+    "guardrail.decision": "allow"
+   }
+  },
+  {
+   "name": "context.pack",
+   "start_time": "2026-12-11T06:12:48.554302",
+   "end_time": "2026-12-11T06:12:48.554422",
+   "duration_ms": 0.120028,
+   "attributes": {
+    "pack.selected": 3,
+    "pack.tokens": 184,
+    "pack.budget": 1200,
+    "pack.dropped": [
+     "72f4f4c0:relevance 0.004 < 0.005",
+     "3a078b42:relevance 0.004 < 0.005",
+     "53f1a68e:relevance 0.003 < 0.005",
+     "736f2ee7:relevance 0.001 < 0.005",
+     "cf3d29b1:relevance 0.001 < 0.005"
+    ]
+   }
+  },
+  {
+   "name": "gateway.route",
+   "start_time": "2026-12-11T06:12:48.556439",
+   "end_time": "2026-12-11T06:12:48.743040",
+   "duration_ms": 186.600689,
+   "attributes": {
+    "ballast.route.requested_tier": "small",
+    "ballast.route.purpose": "answer",
+    "ballast.route.priority": "high",
+    "ballast.route.estimated_tokens": 948,
+    "ballast.route.candidates": [
+     "groq-small",
+     "groq-large"
+    ],
+    "ballast.route.skipped": [
+     "fallback-large: provider not configured"
+    ],
+    "ballast.route.degradation_level": 0,
+    "ballast.mode": "live",
+    "ballast.route.selected": "groq-small",
+    "ballast.route.fallback_used": false,
+    "ballast.route.attempts": [
+     "fallback-large:skipped",
+     "groq-small:ok"
+    ]
+   }
+  },
+  {
+   "name": "chat openai/gpt-oss-20b",
+   "start_time": "2026-12-11T06:12:48.556555",
+   "end_time": "2026-12-11T06:12:48.742723",
+   "duration_ms": 186.168246,
+   "attributes": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "groq",
+    "gen_ai.request.model": "openai/gpt-oss-20b",
+    "gen_ai.request.max_tokens": 700,
+    "gen_ai.request.temperature": 0.1,
+    "ballast.deployment": "groq-small",
+    "ballast.purpose": "answer",
+    "gen_ai.response.model": "openai/gpt-oss-20b",
+    "gen_ai.usage.input_tokens": 611,
+    "gen_ai.usage.output_tokens": 39,
+    "gen_ai.usage.cache_read.input_tokens": 0,
+    "gen_ai.response.finish_reasons": [
+     "stop"
+    ],
+    "ballast.cost_usd": 0.00011791,
+    "ballast.price_version": "2026-12-10",
+    "ballast.ttft_ms": 166.23532500000238,
+    "ballast.ratelimit.remaining_requests": 999,
+    "ballast.ratelimit.remaining_tokens": 7141
+   }
+  },
+  {
+   "name": "guardrail.output",
+   "start_time": "2026-12-11T06:12:48.743169",
+   "end_time": "2026-12-11T06:12:48.743313",
+   "duration_ms": 0.14446,
+   "attributes": {
+    "guardrail.pii": [],
+    "guardrail.leak": false
+   }
+  },
+  {
+   "name": "eval.groundedness",
+   "start_time": "2026-12-11T06:12:48.743381",
+   "end_time": "2026-12-11T06:12:48.969211",
+   "duration_ms": 225.829733,
+   "attributes": {
+    "eval.score": 1.0,
+    "eval.grounded": true,
+    "eval.abstained": false,
+    "eval.claims": 1,
+    "eval.unsupported": 0
+   }
+  },
+  {
+   "name": "cache.admit",
+   "start_time": "2026-12-11T06:12:48.969590",
+   "end_time": "2026-12-11T06:12:48.974995",
+   "duration_ms": 5.404725,
+   "attributes": {
+    "cache.admitted": true,
+    "cache.reason": "admitted"
+   }
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 "use client";
 
 /*
- * Home page. Near-black, layered surfaces (base canvas → panels → nested blocks), a serif display
- * face with mono labels, and diagrams that move: the hero request network, an interactive request
+ * Home page. Near-black, layered surfaces (base canvas → panels → nested blocks), Geist headlines
+ * with Geist Mono labels, and diagrams that move: the hero request network, an interactive request
  * flow built from a real trace, the control-loop flywheel and a layered architecture.
  * Effects: liquid glass (nav, panels, tabs), flashlight (feature and architecture borders),
  * sunset scroll (background glow warms as you scroll), pond ripple (primary buttons), data pulses.
@@ -43,10 +43,11 @@ import { sendJson } from "@/lib/api";
 import bench from "@/lib/benchmarks.json";
 import { STATUS_COLOR, type BoardStatus } from "@/lib/board";
 import live from "@/lib/live-eval.json";
+import { useBackendStatus } from "@/lib/version";
 
 const REPO = "https://github.com/Chava-Sai/ballast";
 const container = "mx-auto w-full max-w-[1200px] px-5 sm:px-8";
-const h2 = "font-serif text-[clamp(2.3rem,4.2vw,3.4rem)] font-normal leading-[1.05] tracking-[-0.01em] text-balance";
+const h2 = "font-display text-[clamp(2rem,3.4vw,2.9rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-balance";
 const lead = "text-[17px] leading-[1.65] text-ink-2";
 const tag = "font-mono text-[12px] uppercase tracking-[0.14em]";
 const pct = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
@@ -158,20 +159,29 @@ function CommandChip() {
 }
 
 function Hero({ total }: { total: number | null }) {
+  const backend = useBackendStatus();
+  const status =
+    backend === "updating"
+      ? "backend updating, live data may be incomplete"
+      : backend === "offline" && total === null
+        ? "API waking up…"
+        : total === null
+          ? "connecting…"
+          : total === 0
+            ? "ready for the first request"
+            : `${total.toLocaleString("en-US")} ${total === 1 ? "request" : "requests"} traced`;
   return (
     <section className="relative overflow-hidden pb-14 pt-14 sm:pt-20">
       <div className={cx(container, "grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]")}>
         <div>
-          <div className="rise-in inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[13px] text-ink-2">
-            <span className="pulse-dot text-signal" aria-hidden />
-            Live demo ·{" "}
-            {total === null
-              ? "connecting…"
-              : total === 0
-                ? "ready for the first request"
-                : `${total.toLocaleString("en-US")} ${total === 1 ? "request" : "requests"} traced`}
+          <div
+            role="status"
+            className="rise-in inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[13px] text-ink-2"
+          >
+            <span className={cx("pulse-dot", backend === "updating" ? "text-amber" : "text-signal")} aria-hidden />
+            Live demo · {status}
           </div>
-          <h1 className="rise-in mt-6 text-balance font-serif text-[clamp(3rem,6vw,5.2rem)] font-normal leading-[0.98] tracking-[-0.015em] [animation-delay:40ms]">
+          <h1 className="rise-in mt-6 text-balance font-display text-[clamp(2.7rem,5.2vw,4.4rem)] font-semibold leading-[1.08] tracking-[-0.035em] [animation-delay:40ms]">
             Self-healing reliability for LLM apps
           </h1>
           <p className={cx(lead, "rise-in mt-6 max-w-[34rem] text-[18px] [animation-delay:80ms]")}>
@@ -246,22 +256,18 @@ const STEPS: {
     tab: "1 · Ask",
     title: "Ask a question",
     body: "Ask anything about the demo company handbook. The answer streams back with citations, and every claim is checked against the passages it cites.",
-    src: "/screens/chat.png",
+    src: "/screens/v3/chat.png",
     width: 2400,
     height: 1500,
     url: "ballast-llmops.vercel.app/chat",
     alt: "The chat page with a cited answer, its sources and the request inspector",
     callouts: [
-      { x: 31.5, y: 12.6, label: "Your question" },
+      { x: 30.2, y: 12.6, label: "Your question" },
       {
-        x: 70,
-        y: 22,
-        label: "Inline citations link each sentence to a source",
+        x: 69.5, y: 24.2, label: "Inline citations link each sentence to a source",
       },
       {
-        x: 25,
-        y: 36.5,
-        label: "Verification, latency, prompt version and cost for this answer",
+        x: 25, y: 33.2, label: "Verification, latency, prompt version and cost for this answer",
       },
       {
         x: 84,
@@ -281,16 +287,14 @@ const STEPS: {
     tab: "2 · Trace",
     title: "Open its trace",
     body: "Every request becomes an OpenTelemetry trace: the waterfall shows where time went, the ledger prices every provider call, and the verifier lists which claims held up.",
-    src: "/screens/trace.png",
+    src: "/screens/v3/trace.png",
     width: 2160,
     height: 1350,
     url: "ballast-llmops.vercel.app/ops/traces",
     alt: "A trace waterfall with spans for guardrails, cache, retrieval, routing, generation and evaluation",
     callouts: [
       {
-        x: 66.5,
-        y: 13.7,
-        label: "Verdict, model, prompt version and complexity at a glance",
+        x: 68.5, y: 13.7, label: "Verdict, model, prompt version and complexity at a glance",
       },
       {
         x: 62,
@@ -316,7 +320,7 @@ const STEPS: {
     tab: "3 · Measure",
     title: "Watch cost and quality",
     body: "Shadow billing prices every call at list rates, so you know the unit economics before leaving the free tier; SLOs track availability, latency, groundedness and cost.",
-    src: "/screens/costs.png",
+    src: "/screens/v3/costs.png",
     width: 2160,
     height: 1350,
     url: "ballast-llmops.vercel.app/ops/costs",
@@ -329,9 +333,7 @@ const STEPS: {
       },
       { x: 69.5, y: 31.5, label: "What the answer cache saved" },
       {
-        x: 90,
-        y: 45.2,
-        label: "Prompt caching: cached tokens skip rate limits and cost half",
+        x: 89, y: 47.6, label: "Prompt caching: cached tokens skip rate limits and cost half",
       },
       { x: 30, y: 78, label: "Spend split by model and by purpose" },
     ],
@@ -342,23 +344,19 @@ const STEPS: {
     tab: "4 · Break it",
     title: "Break it on purpose",
     body: "Inject an outage, a 429 storm or slow responses and watch the breaker open, traffic fail over and the system recover by itself. Locked on the public demo; run it locally to try.",
-    src: "/screens/control.png",
+    src: "/screens/v3/control.png",
     width: 2160,
     height: 1350,
     url: "ballast-llmops.vercel.app/ops/control",
     alt: "The decisions and chaos page: the decision log and fault injection controls",
     callouts: [
       {
-        x: 29,
-        y: 31.5,
-        label: "The decision log: every automated action, with evidence",
+        x: 29, y: 28.4, label: "The decision log: every automated action, with evidence",
       },
       {
-        x: 93.5,
-        y: 29.4,
-        label: "Fault injection per provider: outage, 429s, errors, latency",
+        x: 93.5, y: 28.4, label: "Fault injection per provider: outage, 429s, errors, latency",
       },
-      { x: 42, y: 57.2, label: "A breaker opening after an injected outage" },
+      { x: 39.5, y: 62.8, label: "A breaker opening after an injected outage" },
       {
         x: 85,
         y: 81.6,
@@ -452,7 +450,7 @@ function Guide() {
             </figure>
           </div>
           <div>
-            <h3 className="font-serif text-[30px] leading-tight">{step.title}</h3>
+            <h3 className="text-[26px] font-semibold leading-tight tracking-[-0.025em]">{step.title}</h3>
             <p className="mt-3 text-[16px] leading-[1.65] text-storm-2">{step.body}</p>
             <ol className="mt-6 space-y-1.5">
               {step.callouts.map((c, i) => (
@@ -775,7 +773,7 @@ function Results() {
           {stats.map((s) => (
             <div key={s.label} className="bg-plane p-7">
               <dt className="sr-only">{s.label}</dt>
-              <dd className="tabular font-serif text-[clamp(2.6rem,4.4vw,3.4rem)] leading-none text-ink">{s.value}</dd>
+              <dd className="tabular text-[clamp(2.2rem,3.6vw,2.9rem)] font-semibold leading-none tracking-[-0.035em] text-ink">{s.value}</dd>
               <dd className="mt-3 text-[14px] leading-[1.55] text-ink-3">{s.label}</dd>
             </div>
           ))}
@@ -870,7 +868,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What if Groq changes its free-tier limits?",
-    a: "Ballast reads the limits from Groq's response headers on every call rather than hardcoding them, so routing, admission control and the degradation ladder adapt on their own.",
+    a: "Ballast reads limits from Groq's response headers on every call instead of hardcoding them. Those headers only carry requests per day and tokens per minute, so a lower requests-per-minute limit is learned from the first 429, whose message names the limit. In a test where Groq enforces 10 requests a minute and 100 a day against the published 30 and 1,000, Ballast takes one 429; a plain client takes 350.",
   },
   {
     q: "How do I run it myself?",
@@ -906,7 +904,7 @@ function Closing() {
       <div className={container}>
         <div className="liquid-glass relative grid grid-cols-[minmax(0,1fr)] items-center gap-10 rounded-[24px] p-8 sm:p-12 lg:grid-cols-2">
           <div>
-            <h2 className="font-serif text-[clamp(2.2rem,3.6vw,3rem)] leading-[1.05]">See it work, then run it yourself.</h2>
+            <h2 className="text-[clamp(2rem,3.2vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.03em]">See it work, then run it yourself.</h2>
             <p className={cx(lead, "mt-4 max-w-[32rem]")}>The control room is live. The code, benchmarks and deployment guide are on GitHub.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <PrimaryLink href="/ops">

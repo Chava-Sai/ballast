@@ -242,6 +242,12 @@ async def test_degradation_cache_only_mode(harness: AppHarness) -> None:
     assert harness.c.degradation.level == 0
 
 
+async def test_version_endpoint_reports_schema_and_build(harness: AppHarness) -> None:
+    body = (await harness.client.get("/version")).json()
+    assert isinstance(body["api"], int) and body["api"] >= 1
+    assert body["build"] and body["started_at"]
+
+
 async def test_ops_endpoints(harness: AppHarness) -> None:
     c = harness.client
     await harness.c.flush()

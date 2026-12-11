@@ -24,6 +24,7 @@ class Settings(BaseSettings):
 
     env: Literal["local", "test", "production"] = "local"
     service_name: str = "ballast"
+    build: str = "dev"  # set to the git commit by the deploy script, reported by GET /version
 
     # Storage. Defaults run with zero infrastructure (SQLite + embedded Qdrant + in-memory KV).
     database_url: str = f"sqlite+aiosqlite:///{BACKEND_DIR / 'var' / 'ballast.db'}"

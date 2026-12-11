@@ -129,7 +129,7 @@ export function TimeChart({
       <Legend series={series} />
       <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }} barCategoryGap="18%">
+          <ComposedChart data={data} margin={{ top: 6, right: 22, bottom: 0, left: 0 }} barCategoryGap="18%">
             <CartesianGrid vertical={false} strokeWidth={1} />
             <XAxis dataKey="t" tickFormatter={clockTime} minTickGap={36} tickLine={false} tickMargin={6} />
             <YAxis

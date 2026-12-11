@@ -45,8 +45,8 @@ export function Flywheel() {
           <circle cx={CX} cy={CY} r={R} fill="none" stroke="#222935" strokeWidth="2" />
           <path d={ring} fill="none" stroke="#ffd21f" strokeOpacity="0.35" strokeWidth="2" className="flow-dash" />
           <circle cx={CX} cy={CY} r={R - 44} fill="#10141b" stroke="#222935" />
-          <text x={CX} y={CY - 10} textAnchor="middle" fontSize="22" fill="#eef2f7" fontFamily="var(--font-instrument)">Control loop</text>
-          <text x={CX} y={CY + 16} textAnchor="middle" fontSize="11.5" fill="#8b97a8" fontFamily="ui-monospace, monospace">
+          <text x={CX} y={CY - 10} textAnchor="middle" fontSize="19" fontWeight="600" letterSpacing="-0.02em" fill="#eef2f7" fontFamily="var(--font-geist)">Control loop</text>
+          <text x={CX} y={CY + 16} textAnchor="middle" fontSize="11.5" fill="#8b97a8" fontFamily="var(--font-geist-mono), ui-monospace, monospace">
             one lap ≈ one tick
           </text>
           {!reduce && (
@@ -76,7 +76,7 @@ export function Flywheel() {
                 className="cursor-pointer outline-none"
               >
                 <circle cx={p.x} cy={p.y} r={on ? 36 : 32} fill="#0a0d12" stroke={s.color} strokeWidth={on ? 2 : 1.2} strokeOpacity={on ? 1 : 0.6} />
-                <text x={p.x} y={p.y + 4} textAnchor="middle" fontSize="12.5" fontWeight={on ? 600 : 500} fill="#eef2f7" fontFamily="var(--font-barlow)">
+                <text x={p.x} y={p.y + 4} textAnchor="middle" fontSize="12.5" fontWeight={on ? 600 : 500} fill="#eef2f7" fontFamily="var(--font-geist)">
                   {s.name}
                 </text>
               </g>

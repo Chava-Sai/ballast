@@ -46,6 +46,28 @@ test("selecting a pipeline stage shows that stage's trace attributes", async ({ 
   await expect(page.locator("#flow")).toContainText("rerank");
 });
 
+test("after a cold start the pipeline shows a real recorded request, labelled as such", async ({ page }) => {
+  // an empty demo: the API is up but has traced nothing yet
+  await page.route(/\/api\/ops\/traces\?/, (route) => route.fulfill({ json: { items: [], total: 0 } }));
+  await page.goto("/");
+  const flow = page.locator("#flow");
+  await expect(flow).toContainText("Recorded on the live demo");
+  await expect(flow).toContainText("(recorded)");
+  // stage times come from the recording, not placeholders
+  await expect(page.getByRole("group", { name: /Request pipeline/ }).getByRole("button", { name: /^Generate \d/ })).toBeVisible();
+});
+
+test("deploy skew: an older API shows 'backend updating' until versions match", async ({ page }) => {
+  await page.route(/\/version$/, (route) => route.fulfill({ status: 404, json: { detail: "Not Found" } }));
+  await page.goto("/");
+  await expect(page.getByRole("status").filter({ hasText: "Live demo" })).toContainText("backend updating");
+  await page.goto("/ops");
+  await expect(page.getByText("Backend updating…")).toBeVisible();
+  await page.unroute(/\/version$/);
+  await page.goto("/");
+  await expect(page.getByRole("status").filter({ hasText: "Live demo" })).not.toContainText("updating");
+});
+
 test("the control-loop flywheel explains each stage", async ({ page }) => {
   await page.goto("/");
   const loop = page.getByRole("group", { name: /The control loop/ });

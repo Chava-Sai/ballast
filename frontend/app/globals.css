@@ -56,11 +56,10 @@
   --color-crit: #e5484d;
   --color-crit-ink: #ff8f8f;
 
-  --font-sans: var(--font-barlow), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-barlow), system-ui, sans-serif;
-  --font-serif: var(--font-instrument), Georgia, "Times New Roman", serif;
-  --font-flap: var(--font-condensed), var(--font-barlow), system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-geist), system-ui, sans-serif;
+  --font-flap: var(--font-condensed), var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -72,6 +71,8 @@
 }
 
 html {
+  /* in-page links (#flow, #guide…) land below the 64px sticky nav */
+  scroll-padding-top: 80px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -555,8 +556,11 @@ a {
 .recharts-cartesian-grid line {
   stroke: var(--color-line);
 }
-.recharts-cartesian-axis-tick text {
+/* Recharts 3 renamed the tick text class; match both so axis labels stay small and mono */
+.recharts-cartesian-axis-tick text,
+.recharts-cartesian-axis-tick-value {
   fill: var(--color-ink-3);
+  font-family: var(--font-mono);
   font-size: 11px;
 }
 .recharts-cartesian-axis-line,

@@ -14,6 +14,7 @@ from app.api import chat, documents, gateway_openai, keys, ops, prompts
 from app.config import Settings, get_settings
 from app.container import Container
 from app.telemetry.logging import configure_logging, get_logger
+from app.version import API_VERSION, STARTED_AT
 
 log = get_logger(__name__)
 
@@ -62,6 +63,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "chunks_indexed": await c.store.count_chunks(),
             "providers": sorted(c.gateway.providers),
         }
+
+    @app.get("/version", tags=["health"])
+    async def version() -> dict[str, Any]:
+        """Lets the frontend detect deploy skew (new UI, old API or the reverse)."""
+        return {"api": API_VERSION, "build": settings.build, "started_at": STARTED_AT}
 
     @app.get("/metrics", include_in_schema=False)
     async def metrics() -> Response:
