@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.rag.pipeline import ABSTAIN_TEXT
 from tests.conftest import AppHarness
 
 
@@ -21,6 +22,19 @@ async def test_ready_and_corpus_seeded_with_quarantine(harness: AppHarness) -> N
     assert docs["vendor-portal-faq.md"]["quarantined_chunks"] == 1  # planted indirect injection
     decisions = (await harness.client.get("/api/ops/decisions?kind=guardrail")).json()
     assert any("vendor-portal-faq.md" in d["summary"] for d in decisions)
+
+
+async def test_off_topic_question_gets_the_friendly_gate_reply(harness: AppHarness) -> None:
+    """No relevant evidence: the LLM is skipped and the reply says what Ballast covers."""
+    gate = harness.c.min_answerable_relevance
+    harness.c.min_answerable_relevance = 2.0  # relevance is in [0, 1]: every question is gated
+    try:
+        r = await ask(harness, "What is the weather today?")
+    finally:
+        harness.c.min_answerable_relevance = gate
+    assert r["answer"] == ABSTAIN_TEXT
+    assert "made-up demo company" in r["answer"] and "How many PTO days" in r["answer"]
+    assert r["evaluation"]["abstained"] and "LLM call skipped" in r["evaluation"]["note"]
 
 
 async def test_sse_stream_and_trace_waterfall(harness: AppHarness) -> None:

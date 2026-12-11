@@ -41,7 +41,12 @@ if TYPE_CHECKING:
 log = get_logger(__name__)
 
 PROMPT_NAME = "rag-answer"
-ABSTAIN_TEXT = "I couldn't find this in the Acme knowledge base."
+# Shown when retrieval finds nothing relevant (off-topic questions like the weather): the LLM is
+# skipped, so the reply says what Ballast covers and offers a question that works.
+ABSTAIN_TEXT = (
+    "I only answer from the Acme handbook and product docs (Acme is a made-up demo company), "
+    "so I can't help with the question you asked. Try: 'How many PTO days do I get?'"
+)
 CAPACITY_TEXT = (
     "Ballast is at capacity right now: provider quota is exhausted and no cached answer matches "
     "this question. Please retry in a minute."

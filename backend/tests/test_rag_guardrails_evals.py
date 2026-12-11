@@ -14,6 +14,7 @@ from app.rag.chunking import chunk_text
 from app.rag.embeddings import HashBackend, Models
 from app.rag.ingest import _chunk_ids
 from app.rag.packing import pack_context
+from app.rag.pipeline import ABSTAIN_TEXT
 from app.rag.retriever import RetrievedChunk
 
 DOC = """# Expense Policy
@@ -157,6 +158,8 @@ async def test_groundedness_flags_fabricated_numbers() -> None:
     assert bad.claims[1].unsupported_numbers == ["500"]
     abstain = await scorer.score("I couldn't find this in the Acme knowledge base.", passages)
     assert abstain.abstained and abstain.grounded
+    off_topic = await scorer.score(ABSTAIN_TEXT, passages)
+    assert off_topic.abstained and off_topic.grounded
     invalid = await scorer.score("Meals are reimbursed up to $75 per day [4].", passages)
     assert not invalid.citation_valid and not invalid.grounded
 

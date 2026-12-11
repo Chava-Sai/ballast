@@ -26,7 +26,7 @@ test("prompt injection is blocked by the guardrail", async ({ page }) => {
 test("suggestion cards ask their question", async ({ page }) => {
   await page.goto("/chat");
   await page.getByRole("button", { name: /parental leave/ }).click();
-  await expect(page.getByText(/couldn't find this in the Acme knowledge base/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/couldn't find this in the Acme knowledge base|I only answer from the Acme handbook/).first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("after two answers a review panel invites a rating, sends it and offers a GitHub star", async ({ page }) => {

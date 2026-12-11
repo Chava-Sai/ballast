@@ -22,7 +22,8 @@ from app.rag.embeddings import Models, sigmoid
 ABSTAIN_PATTERNS = re.compile(
     r"(couldn'?t|could not|can'?t|cannot|unable to) find (this|that|it|any|the answer)|"
     r"(not|isn'?t) (mentioned|covered|available|specified|included) in the (provided |acme )?"
-    r"(context|knowledge base|passages|documents)|no information (about|on)",
+    r"(context|knowledge base|passages|documents)|no information (about|on)|"
+    r"(can'?t|cannot) help with (the|this|that|your) question",
     re.I,
 )
 # Real models write typographic characters the context never uses: gpt-oss emits non-breaking
