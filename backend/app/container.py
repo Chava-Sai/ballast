@@ -77,9 +77,7 @@ class Container:
     @classmethod
     async def create(cls, settings: Settings) -> Container:
         c = cls(settings)
-        c.span_exporter = setup_tracing(
-            settings.service_name, settings.otlp_endpoint, synchronous=settings.env == "test"
-        )
+        c.span_exporter = setup_tracing(settings.service_name, settings.otlp_endpoint)
         await init_db(settings.database_url)
         models_cfg = load_yaml("models.yaml", settings)
         c.models_cfg = models_cfg

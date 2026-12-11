@@ -90,7 +90,7 @@ const EXAMPLE: Partial<Record<StageId, [string, string][]>> = {
 export function RequestFlow() {
   const answered = useApi<{ items: TraceRow[] }>("/api/ops/traces?limit=20&cache=miss&status=ok", 15000);
   const trace = useMemo(() => answered.data?.items.find((x) => x.deployment && !x.abstained) ?? null, [answered.data]);
-  const detail = useApi<{ spans: SpanRow[] }>(trace ? `/api/ops/traces/${trace.id}` : null);
+  const detail = useApi<{ spans: SpanRow[] }>(trace ? `/api/ops/traces/${trace.id}` : null, 15000);
   const groups = useMemo(() => (detail.data ? stageSpans(detail.data.spans) : null), [detail.data]);
   const [selected, setSelected] = useState<StageId>("route");
 

@@ -104,16 +104,19 @@ def _span_to_row(span: ReadableSpan) -> dict[str, Any]:
 _queue_exporter: QueueSpanExporter | None = None
 
 
-def setup_tracing(service_name: str, otlp_endpoint: str | None, *, synchronous: bool = False) -> QueueSpanExporter:
-    """Configure the global tracer provider (idempotent). Returns the SQL queue exporter."""
+def setup_tracing(service_name: str, otlp_endpoint: str | None) -> QueueSpanExporter:
+    """Configure the global tracer provider (idempotent). Returns the SQL queue exporter.
+
+    The SQL exporter only enqueues a row, so it runs synchronously as each span ends. A batch
+    processor would add a worker thread, and on hosts that throttle CPU between requests (Cloud Run)
+    that thread starves and spans never reach the store; the asyncio drainer has no such problem.
+    """
     global _tracer_provider, _queue_exporter
     if _tracer_provider is not None and _queue_exporter is not None:
         return _queue_exporter
     provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
     exporter = QueueSpanExporter()
-    provider.add_span_processor(
-        SimpleSpanProcessor(exporter) if synchronous else BatchSpanProcessor(exporter, schedule_delay_millis=500)
-    )
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
     if otlp_endpoint:
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 
