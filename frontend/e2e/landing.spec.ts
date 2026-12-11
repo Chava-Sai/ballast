@@ -10,17 +10,21 @@ async function webglAvailable(page: Page): Promise<boolean> {
   });
 }
 
-test("hero, guide, live board, features, results, cost and FAQ render without errors", async ({ page }) => {
+test("hero, diagrams, guide, live board, features, results, cost and FAQ render without errors", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: /Self-healing reliability for LLM apps/ })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Ballast control room/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Requests flow from your app into the Ballast gateway/ })).toBeVisible();
   await expect(page.getByRole("list", { name: "Built with" })).toContainText("OpenTelemetry");
-  // how-to guide: four steps, each an annotated screenshot with numbered callouts and a matching legend
-  await expect(page.locator("#guide article")).toHaveCount(4);
-  const first = page.locator("#guide article").first();
-  await expect(first.getByRole("button", { name: /^1: Your question/ })).toBeAttached();
-  await expect(first.locator("ol > li")).toHaveCount(5);
+  // diagrams: the nine-stage request flow, the five-stage control loop, the six-layer architecture
+  await expect(page.getByRole("group", { name: /Request pipeline/ }).getByRole("button")).toHaveCount(9);
+  await expect(page.getByRole("group", { name: /The control loop/ }).getByRole("button")).toHaveCount(5);
+  await expect(page.locator("#architecture li.rounded-full")).not.toHaveCount(0);
+  // how-to guide: four tabs, each an annotated screenshot with numbered callouts and a matching legend
+  await expect(page.getByRole("tablist", { name: "Guide steps" }).getByRole("tab")).toHaveCount(4);
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("button", { name: /^1: Your question/ })).toBeAttached();
+  await expect(panel.locator("ol > li")).toHaveCount(5);
   // the board's real-text rows exist in every mode (they are the 3D board's accessible twin)
   await expect(boardLinks(page).first()).toBeAttached();
   await expect(page.locator("#features h3")).toHaveCount(6);
@@ -29,6 +33,27 @@ test("hero, guide, live board, features, results, cost and FAQ render without er
   await expect(page.locator("#cost")).toContainText("~$0.01");
   await expect(page.locator("#faq details")).toHaveCount(6);
   expect(errors).toEqual([]);
+});
+
+test("selecting a pipeline stage shows that stage's trace attributes", async ({ page }) => {
+  await page.goto("/");
+  const flow = page.getByRole("group", { name: /Request pipeline/ });
+  await flow.scrollIntoViewIfNeeded();
+  await flow.getByRole("button", { name: /^Verify/ }).click();
+  await expect(flow.getByRole("button", { name: /^Verify/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#flow")).toContainText("eval.score");
+  await flow.getByRole("button", { name: /^Retrieve/ }).press("Enter");
+  await expect(page.locator("#flow")).toContainText("rerank");
+});
+
+test("the control-loop flywheel explains each stage", async ({ page }) => {
+  await page.goto("/");
+  const loop = page.getByRole("group", { name: /The control loop/ });
+  await loop.scrollIntoViewIfNeeded();
+  await loop.getByRole("button", { name: "Decide" }).click();
+  await expect(page.locator("#loop")).toContainText("burn rates");
+  await loop.getByRole("button", { name: "Act" }).focus();
+  await expect(page.locator("#loop")).toContainText("Roll back a bad prompt");
 });
 
 test("desktop gets the 3D split-flap board when WebGL is available", async ({ page }) => {
@@ -94,22 +119,21 @@ test("a request sent from the kiosk departs onto the board", async ({ page }) =>
   await expect(boardLinks(page).first()).toContainText(/home office stipend/i);
 });
 
-test("guide callouts and their notes highlight each other", async ({ page }) => {
+test("guide tabs switch screens, and callouts and notes highlight each other", async ({ page }) => {
   await page.goto("/");
-  const step = page.locator("#step-trace");
-  await step.scrollIntoViewIfNeeded();
-  const marker = step.getByRole("button", { name: /^3: The model call/ });
-  await step.locator("ol > li").nth(2).hover();
+  const tabs = page.getByRole("tablist", { name: "Guide steps" });
+  await tabs.scrollIntoViewIfNeeded();
+  await tabs.getByRole("tab", { name: /Trace/ }).click();
+  await expect(tabs.getByRole("tab", { name: /Trace/ })).toHaveAttribute("aria-selected", "true");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("img", { name: /trace waterfall/ })).toBeVisible();
+  const marker = panel.getByRole("button", { name: /^3: The model call/ });
+  await panel.locator("ol > li").nth(2).hover();
   await expect(marker).toHaveClass(/scale-125/);
   await marker.hover();
-  await expect(step.locator("ol > li").nth(2)).toHaveClass(/bg-surface/);
-});
-
-test("the pinned step list follows the step you are reading", async ({ page }) => {
-  await page.goto("/");
-  await page.locator("#step-heal").scrollIntoViewIfNeeded();
-  await page.mouse.wheel(0, 200);
-  await expect(page.getByRole("link", { name: /Break it on purpose/ })).toHaveClass(/bg-surface/);
+  await expect(panel.locator("ol > li").nth(2)).toHaveClass(/bg-white/);
+  await tabs.getByRole("tab", { name: /Break it/ }).click();
+  await expect(panel.getByRole("img", { name: /decision log/ })).toBeVisible();
 });
 
 test("FAQ answers open and close", async ({ page }) => {
@@ -120,13 +144,32 @@ test("FAQ answers open and close", async ({ page }) => {
   await expect(item).toContainText("simulator");
 });
 
-test("scroll effects are scroll-driven and switch off under reduced motion", async ({ page }) => {
+test("effects: sunset scroll, flashlight, ripple and data pulses, all off under reduced motion", async ({ page }) => {
   await page.goto("/");
-  const timeline = await page.locator(".zoom-card").evaluate((el) => getComputedStyle(el).getPropertyValue("animation-timeline"));
-  expect(timeline).toBe("view()");
+  // sunset scroll: the background glow is driven by the page's scroll position
+  const timeline = await page.locator(".sunset").evaluate((el) => getComputedStyle(el).getPropertyValue("animation-timeline"));
+  expect(timeline).toMatch(/^scroll\(root/);
+  // 3D card zoom: the guide screenshot tilts flat as it scrolls into view
+  expect(await page.locator(".zoom-card").evaluate((el) => getComputedStyle(el).getPropertyValue("animation-timeline"))).toBe("view()");
+  // data pulses move along the hero connectors
+  await expect(page.locator("svg animateMotion").first()).toBeAttached();
+  // flashlight: the light follows the pointer across the feature grid
+  const grid = page.locator("#features .flashlight");
+  await grid.scrollIntoViewIfNeeded();
+  const box = (await grid.boundingBox())!;
+  await page.mouse.move(box.x + 120, box.y + 80);
+  await expect.poll(() => grid.evaluate((el) => el.style.getPropertyValue("--x"))).toMatch(/px$/);
+  // pond ripple on the primary action
+  const cta = page.locator("main section").first().getByRole("link", { name: /Open the control room/ });
+  await cta.dispatchEvent("pointerdown", { clientX: 10, clientY: 10 });
+  await expect(cta.locator(".ripple")).toHaveCount(1);
+
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const name = await page.locator(".zoom-card").evaluate((el) => getComputedStyle(el).animationName);
-  expect(name).toBe("none");
+  await page.reload();
+  expect(await page.locator(".sunset").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  expect(await page.locator(".flow-dash").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  expect(await page.locator(".zoom-card").evaluate((el) => getComputedStyle(el).animationName)).not.toBe("card-zoom");
+  await expect(page.locator("svg animateMotion")).toHaveCount(0);
 });
 
 test("primary CTA opens the control room", async ({ page }) => {

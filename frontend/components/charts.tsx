@@ -17,7 +17,7 @@ import {
 import { clockTime } from "@/lib/api";
 
 export const SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
-const SURFACE = "#2c3540"; // chart surface: 2px gaps/rings are drawn in this color
+const SURFACE = "#10141b"; // chart surface: 2px gaps/rings are drawn in this color
 
 export interface SeriesSpec {
   key: string;
@@ -141,7 +141,7 @@ export function TimeChart({
               allowDecimals
             />
             <Tooltip
-              cursor={stacked.length ? { fill: "rgba(255,255,255,0.05)" } : { stroke: "#a3b0be", strokeWidth: 1 }}
+              cursor={stacked.length ? { fill: "rgba(255,255,255,0.05)" } : { stroke: "#8b97a8", strokeWidth: 1 }}
               content={<ChartTooltip series={series} format={format} labelFormat={clockTime} />}
               isAnimationActive={false}
             />
@@ -149,10 +149,10 @@ export function TimeChart({
               <ReferenceLine
                 y={reference.y}
                 ifOverflow="extendDomain"
-                stroke="#a3b0be"
+                stroke="#8b97a8"
                 strokeDasharray="0"
                 strokeWidth={1}
-                label={{ value: reference.label, fill: "#c8d3de", fontSize: 10, position: "insideTopRight" }}
+                label={{ value: reference.label, fill: "#b7c1ce", fontSize: 10, position: "insideTopRight" }}
               />
             )}
             {series.map((s) =>

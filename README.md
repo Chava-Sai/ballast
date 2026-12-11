@@ -84,7 +84,7 @@ What the first live run exposed, and how each was fixed (all covered by tests):
 | Capability | How |
 |---|---|
 | **Grounded RAG assistant** | Hybrid retrieval (bge-small dense + BM25, RRF fusion in Qdrant) → MiniLM cross-encoder rerank → token-budget context packing → cited, streamed answers (SSE) |
-| **Quota-aware gateway** (built from scratch on httpx) | Parses `x-ratelimit-*` on every response, predicts whether a request fits *before* sending it, complexity-based tier routing (20B vs 120B), per-provider circuit breakers, retries honouring `retry-after`, fallback to any OpenAI-compatible provider, failover before first token |
+| **Quota-aware gateway** (built from scratch on httpx) | Parses `x-ratelimit-*` on every response, learns limits the headers don't carry (requests/min) from the first 429's message, predicts whether a request fits *before* sending it, complexity-based tier routing (20B vs 120B), per-provider circuit breakers, retries honouring `retry-after`, fallback to any OpenAI-compatible provider, failover before first token |
 | **Shadow billing** | Versioned price tables (official Groq rates, cached-input discount); every call (including judge, guard and failures) priced into a ledger: cost per *grounded* answer, per prompt version, per API key, monthly run-rate |
 | **Prompt-cache engineering** | Static system prompt first so Groq's prefix cache serves it: cached tokens skip rate limits and cost 50% less; tracked as a KPI |
 | **Tiered evaluation** | Tier 1: local claim-level verifier (cross-encoder + lexical + numeric consistency) on **100%** of answers at zero quota. Tier 2: sampled LLM judge that only runs when quota headroom exists. Cohen's κ calibration between them |
@@ -115,25 +115,27 @@ What the first live run exposed, and how each was fixed (all covered by tests):
 
 ## Design system
 
-The look is a calm, professional dark product site with one signature: a live **3D split-flap
-departure board** where every row is a real request. It follows three design skills (Emil
-Kowalski on motion, Impeccable on layout, type and colour, Taste on restraint and browser testing),
-and Playwright checks the result in a real browser.
+The look is a near-black, layered product site in the style of modern observability tools: a serif
+display face over mono labels, diagrams that move, and colour reserved for meaning. Its signature is a
+live **3D split-flap departure board** where every row is a real request. It follows three design
+skills (Emil Kowalski on motion, Impeccable on layout, type and colour, Taste on restraint and browser
+testing), and Playwright checks the result in a real browser.
 
 | Choice | What and why |
 |---|---|
-| **Palette** | *Storm Gray* `#2C3540`, *Pale Sky* `#DCE7F0` and *Sun Yellow* `#FFD21F`, from four candidate palettes. The rule is "two calm colours set the mood, the third is the accent". Slate steps carry the product surfaces, Pale Sky carries the explanatory sections, and Sun Yellow appears only on primary actions, live state and the board. Yellow never tints a surface (it turns olive on slate) and never sits on Pale Sky as text. All text passes WCAG AA, and the chart series are CVD-validated on `#2C3540`. |
+| **Palette** | A cool near-black base (`#07090D`) with three surface layers (`#0A0D12` → `#10141B` → `#151A23`) and hairline borders, so depth comes from layering rather than flat gray. Colour is signal only: teal for a cache hit, blue for a model call, amber for degradation or fallback, coral for a block or failure, and *Sun Yellow* `#FFD21F` for the brand and the primary action. The guide sits on a *Pale Sky* `#DCE7F0` band with a halftone dot pattern. Every text colour passes WCAG AA on every surface (the faintest is 5.4:1). |
 | **Logo** | Three stacked bars on a slate tile, widening toward a yellow base: ballast keeps a vessel upright, and the bars read as the layers of a request pipeline. It is also the favicon (`app/icon.svg`). |
-| **Type** | Barlow 400/500/600 for the interface and sentence-case headlines with tight tracking. Barlow Condensed 700 is used only for the flap lettering. Code uses the system monospace. That makes four font files. |
-| **Imagery** | Real product screenshots throughout: the control room in the hero, and a four-step **How to use it** walkthrough (ask a question, open its trace, watch cost and quality, break it on purpose) where numbered callouts on each screenshot match a legend underneath; hovering either highlights the other. Plus a strip of the open-source stack's logos ([Simple Icons](https://simpleicons.org), CC0; marks belong to their owners). No stock photos. |
+| **Type** | Instrument Serif for display headlines, Barlow 400/500/600 for the interface, uppercase mono for section labels and data, and Barlow Condensed 700 only for the flap lettering. |
+| **Diagrams** | Four, all live SVG. **Hero:** requests pulse from *your app* through the gateway to the cache, the 20B or 120B model, a fallback, or a block. **Follow one request:** the newest real request as a nine-stage pipeline with the time each stage took; selecting a stage opens its real OpenTelemetry span attributes. **Control loop:** an Observe → Evaluate → Decide → Act → Learn flywheel with an orbiting pulse beside the loop's real recent decisions. **Architecture:** six layers from interface to storage. |
+| **Effects** | **Liquid glass** on the nav, panels and command chip; **flashlight** borders that light up under the pointer on the feature and architecture grids; **sunset scroll**, a background glow that drifts from cool blue to warm amber as you scroll; a **pond ripple** from the click point on primary buttons; a **3D card zoom** as the guide screenshot scrolls in; and flowing **data pulses** on every connector. All run on native scroll, use transform, opacity or paint only, gate hover effects to fine pointers, and switch off under `prefers-reduced-motion`. |
+| **Imagery** | Real product screenshots in a tabbed **Ask / Trace / Measure / Break it** guide, where numbered callouts on each screenshot match a legend and hovering either highlights the other. Plus a strip of the open-source stack's logos ([Simple Icons](https://simpleicons.org), CC0; marks belong to their owners). No stock photos. |
 | **Signature** | The **3D split-flap board** in React Three Fiber. There are three instanced layers: the next character's top half, the current character's bottom half, and a hinged flap. A custom shader picks glyphs from a canvas-drawn atlas, and each cell turns its drum until it reaches its target. A light follows the cursor, and clicking a row opens its trace. Rendering is on demand. |
-| **Scroll effects** | Two, both on native scroll (no scroll-jacking) and off under `prefers-reduced-motion`: the hero screenshot tilts flat as it scrolls in (a CSS scroll-driven animation), and the guide's step list stays pinned beside the walkthrough and highlights the step you are reading. |
-| **Interaction** | **Send request** asks the real pipeline a question and your request flips onto the live board; **Hold board** freezes it. Guide callouts and their notes highlight each other on hover, the FAQ expands in place, and a cost table shows what the public demo costs per month (about one cent). |
-| **Fallbacks** | The board has a real-text HTML twin with links. It is the poster while the 3D chunk loads, and the board on phones, under reduced motion, without WebGL, and for keyboard and screen-reader users. |
-| **Console** | Slate panels with hairline borders and 10 px corners, sentence-case headings, and a quiet sidebar where the active page gets a yellow icon. Status is always icon + label. |
+| **Interaction** | **Send request** asks the real pipeline a question and your request flips onto the live board; **Hold board** freezes it. Pipeline stages and flywheel stages are keyboard-operable buttons, the FAQ expands in place, and a cost table shows what the public demo costs per month (about one cent). |
+| **Fallbacks** | The board has a real-text HTML twin with links. It is the poster while the 3D chunk loads, and the board on phones, under reduced motion, without WebGL, and for keyboard and screen-reader users. The request-flow diagram shows example attributes when the API is offline. |
+| **Console** | The same layered near-black surfaces with hairline borders and 10 px corners, sentence-case headings, and a quiet sidebar where the active page gets a yellow icon. Status is always icon + label. |
 | **Motion** | Ease-out `cubic-bezier(0.23,1,0.32,1)`, UI transitions under 300 ms, transform and opacity only, `scale(0.97)` press feedback, and hover effects only on fine pointers. |
-| **Weight** | Landing initial JS is about 190 KB gzip, almost all of it the React/Next runtime. The 3D board is a lazy chunk (about 238 KB gzip) that only desktop browsers with WebGL download. |
-| **Verified** | 41 Playwright tests. They cover the 3D board (render and click-through), the HTML board on phones and under reduced motion, the kiosk request reaching the board, Hold board, guide callouts and the pinned step list, the FAQ, scroll effects turning off under reduced motion, every console page, and zero horizontal overflow at 1440, 1024, 768 and 390 px. An **axe-core audit** (WCAG 2.1 A/AA) runs on all 11 pages and fails CI on any serious or critical violation; today it reports none at all. |
+| **Weight** | The 3D board is a lazy chunk that only desktop browsers with WebGL download; the diagrams are plain SVG with no animation library. |
+| **Verified** | 42 Playwright tests. They cover the diagrams (stage selection shows real span attributes, flywheel stages), the guide tabs and callouts, every effect and its reduced-motion fallback, the 3D board (render and click-through), the HTML board on phones, the kiosk request reaching the board, Hold board, the FAQ, every console page, and zero horizontal overflow at 1440, 1024, 768 and 390 px. An **axe-core audit** (WCAG 2.1 A/AA) runs on all 11 pages and fails CI on any serious or critical violation; today it reports none. |
 
 ## Architecture
 
@@ -232,6 +234,10 @@ docs/             architecture, ADRs, benchmarks
   swaps such as "domestic" → "international" (see benchmarks). The sampled LLM judge and κ calibration
   exist to make that gap measurable.
 - Groq's limits are read from response headers rather than hardcoded, because free-tier limits change.
-  Prices live in versioned tables for the same reason.
+  The headers carry requests per day and tokens per minute only, so a lower requests-per-minute limit is
+  learned from the first 429 (Groq's error names the limit). `tests/test_stricter_quota.py` replays a
+  provider enforcing 10 RPM / 100 RPD against the published 30 / 1,000 config: Ballast takes one 429,
+  where a plain client takes 350. Learned limits live in memory and reset on restart. Prices live in
+  versioned tables for the same reason.
 - OpenTelemetry GenAI conventions are still "Development" status; attribute names are centralised so a spec
   rename is a one-line change.

@@ -242,6 +242,7 @@ class _ServerQuota:
         self.limits = limits
         self.requests: deque[float] = deque()
         self.tokens: deque[tuple[float, int]] = deque()
+        self.last_reason = ""  # Groq-style wording of the limit behind the latest 429
 
     def _prune(self, now: float) -> None:
         while self.requests and self.requests[0] <= now - 86_400:
@@ -268,10 +269,19 @@ class _ServerQuota:
         self._prune(now)
         minute_reqs = sum(1 for ts in self.requests if ts > now - 60)
         info = self.info(now)
-        if minute_reqs >= self.limits.rpm or len(self.requests) >= self.limits.rpd:
+        if len(self.requests) >= self.limits.rpd:
+            self.last_reason = f"on requests per day (RPD): Limit {self.limits.rpd}, Used {len(self.requests)}"
+            info.retry_after_s = max(1.0, info.reset_requests_s or 1.0)
+            return info
+        if minute_reqs >= self.limits.rpm:
+            self.last_reason = f"on requests per minute (RPM): Limit {self.limits.rpm}, Used {minute_reqs}"
             info.retry_after_s = 2.0
             return info
         if (info.remaining_tokens or 0) < est_tokens:
+            used = self.limits.tpm - (info.remaining_tokens or 0)
+            self.last_reason = (
+                f"on tokens per minute (TPM): Limit {self.limits.tpm}, Used {used}, Requested {est_tokens}"
+            )
             info.retry_after_s = max(1.0, info.reset_tokens_s or 1.0)
             return info
         return None
@@ -348,7 +358,12 @@ class MockProvider:
         if quota is not None:
             limited = quota.check(input_tokens, now)
             if limited is not None:
-                raise RateLimitedError(f"429 from {self.name} (simulated quota)", status=429, rate=limited)
+                raise RateLimitedError(
+                    f"429 from {self.name} (simulated quota): "
+                    f"Rate limit reached for model `{model}` {quota.last_reason}",
+                    status=429,
+                    rate=limited,
+                )
         cached = self._cached_tokens(model, req.messages, now)
         content = self._respond(model, req)
         words = re.findall(r"\S+\s*", content)

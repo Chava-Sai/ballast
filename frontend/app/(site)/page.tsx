@@ -1,15 +1,21 @@
 "use client";
 
 /*
- * Home page, product-led: lead with the real product, then show how to use it with annotated
- * screenshots, then the live system, features, measured results, cost and FAQ.
- * Palette: Storm Gray #2C3540 · Pale Sky #DCE7F0 · Sun Yellow #FFD21F (accent only).
+ * Home page. Near-black, layered surfaces (base canvas → panels → nested blocks), a serif display
+ * face with mono labels, and diagrams that move: the hero request network, an interactive request
+ * flow built from a real trace, the control-loop flywheel and a layered architecture.
+ * Effects: liquid glass (nav, panels, tabs), flashlight (feature and architecture borders),
+ * sunset scroll (background glow warms as you scroll), pond ripple (primary buttons), data pulses.
+ * Colour is signal: teal cache hit, blue model call, amber degradation/fallback, coral failure,
+ * Sun Yellow for the brand and the primary action.
  */
 
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   ChevronDown,
+  Copy,
   DatabaseZap,
   Gauge,
   GitBranch,
@@ -21,10 +27,15 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { siGithub } from "simple-icons";
 import { DepartureBoard, useBoardRows } from "@/components/board/DepartureBoard";
 import { BallastLogo } from "@/components/brand";
+import { Architecture } from "@/components/landing/Architecture";
+import { Flashlight, useRipple } from "@/components/landing/effects";
+import { Flywheel } from "@/components/landing/Flywheel";
+import { HeroNetwork } from "@/components/landing/HeroNetwork";
+import { RequestFlow } from "@/components/landing/RequestFlow";
 import { TextShimmer } from "@/components/loaders";
 import { StackLogos } from "@/components/stack-logos";
 import { cx } from "@/components/ui";
@@ -35,13 +46,9 @@ import live from "@/lib/live-eval.json";
 
 const REPO = "https://github.com/Chava-Sai/ballast";
 const container = "mx-auto w-full max-w-[1200px] px-5 sm:px-8";
-const h2 = "text-[clamp(2rem,3.6vw,2.9rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance";
+const h2 = "font-serif text-[clamp(2.3rem,4.2vw,3.4rem)] font-normal leading-[1.05] tracking-[-0.01em] text-balance";
 const lead = "text-[17px] leading-[1.65] text-ink-2";
-const btnPrimary =
-  "pressable inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-ink px-5 font-semibold text-storm hover:bg-white";
-const btnGhost =
-  "pressable inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-line-strong px-5 font-medium text-ink hover:bg-surface";
-
+const tag = "font-mono text-[12px] uppercase tracking-[0.14em]";
 const pct = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
 
 function GithubMark({ className = "h-4 w-4" }: { className?: string }) {
@@ -52,18 +59,56 @@ function GithubMark({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-// ------------------------------------------------------------------ nav
+/** Primary action with a pond ripple from the click point. */
+function PrimaryLink({ href, children }: { href: string; children: ReactNode }) {
+  const ripple = useRipple();
+  return (
+    <Link
+      href={href}
+      onPointerDown={ripple}
+      className="ripple-host pressable inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-signal px-5 font-semibold text-storm hover:bg-signal-strong"
+    >
+      {children}
+    </Link>
+  );
+}
+
+function GhostLink({ href, children }: { href: string; children: ReactNode }) {
+  const external = href.startsWith("http");
+  const cls =
+    "pressable inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-line-strong bg-surface/40 px-5 font-medium text-ink hover:bg-surface";
+  return external ? (
+    <a href={href} className={cls}>
+      {children}
+    </a>
+  ) : (
+    <Link href={href} className={cls}>
+      {children}
+    </Link>
+  );
+}
+
+function Section({ id, children, className }: { id?: string; children: ReactNode; className?: string }) {
+  return (
+    <section id={id} className={cx("relative border-t border-line/70 py-24", className)}>
+      {children}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ nav (liquid glass)
 function Nav() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-plane/85 backdrop-blur-md">
+    <header className="liquid-glass glass-bar sticky top-0 z-40">
       <div className={cx(container, "flex h-16 items-center justify-between")}>
         <Link href="/" aria-label="Ballast home">
           <BallastLogo />
         </Link>
         <nav aria-label="Primary" className="flex items-center gap-1 text-[14px]">
           {[
-            ["#guide", "How to use it"],
-            ["#features", "Features"],
+            ["#flow", "How it works"],
+            ["#guide", "Guide"],
+            ["#architecture", "Architecture"],
             ["#cost", "Cost"],
             ["#faq", "FAQ"],
           ].map(([href, label]) => (
@@ -74,7 +119,10 @@ function Nav() {
           <a href={REPO} className="hidden min-h-11 items-center gap-2 px-3 text-ink-2 hover:text-ink sm:inline-flex">
             <GithubMark /> GitHub
           </a>
-          <Link href="/ops" className="pressable ml-2 inline-flex min-h-9 items-center rounded-[9px] bg-ink px-4 font-semibold text-storm hover:bg-white">
+          <Link
+            href="/ops"
+            className="pressable ml-2 inline-flex min-h-9 items-center rounded-[9px] bg-signal px-4 font-semibold text-storm hover:bg-signal-strong"
+          >
             <span className="sm:hidden">Control room</span>
             <span className="hidden sm:inline">Open the control room</span>
           </Link>
@@ -84,110 +132,67 @@ function Nav() {
   );
 }
 
-// ------------------------------------------------------------------ screenshot frame with numbered callouts
-interface Callout {
-  x: number; // % from the left of the screenshot
-  y: number; // % from the top
-  label: string;
-}
-
-function Shot({
-  src,
-  alt,
-  width,
-  height,
-  callouts = [],
-  active,
-  onActive,
-  priority,
-  url,
-}: {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  callouts?: Callout[];
-  active?: number | null;
-  onActive?: (i: number | null) => void;
-  priority?: boolean;
-  url: string;
-}) {
+// ------------------------------------------------------------------ hero
+function CommandChip() {
+  const cmd = "make setup && make backend";
+  const [copied, setCopied] = useState(false);
   return (
-    <figure className="overflow-hidden rounded-[14px] border border-line-strong bg-deep shadow-[0_30px_80px_-40px_rgb(0_0_0/0.8)]">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
-        <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
-        <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
-        <span className="mx-auto rounded-[6px] bg-surface px-6 py-0.5 font-mono text-[11px] text-ink-3">{url}</span>
-      </div>
-      <div className="relative">
-        <Image src={src} alt={alt} width={width} height={height} sizes="(min-width: 1200px) 760px, 100vw" className="block h-auto w-full" priority={priority} />
-        {callouts.map((c, i) => (
-          <button
-            key={i}
-            type="button"
-            aria-label={`${i + 1}: ${c.label}`}
-            onMouseEnter={() => onActive?.(i)}
-            onMouseLeave={() => onActive?.(null)}
-            onFocus={() => onActive?.(i)}
-            onBlur={() => onActive?.(null)}
-            className={cx(
-              "absolute grid h-5 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-signal text-[11px] font-bold text-storm shadow-[0_0_0_3px_rgb(255_210_31/0.25)] transition-transform duration-150 sm:h-6 sm:w-6 sm:text-[12px]",
-              active === i && "scale-125",
-            )}
-            style={{ left: `${c.x}%`, top: `${c.y}%` }}
-          >
-            {i + 1}
-          </button>
-        ))}
-      </div>
-    </figure>
+    <div className="liquid-glass relative mt-8 inline-flex max-w-full items-center gap-3 rounded-[12px] py-2 pl-4 pr-2 font-mono text-[13.5px] text-ink">
+      <span className="text-ink-3">$</span>
+      <span className="truncate">{cmd}</span>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard?.writeText(cmd).then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          });
+        }}
+        aria-label="Copy command"
+        className="pressable grid h-9 w-9 shrink-0 place-items-center rounded-[8px] text-ink-2 hover:bg-surface-3 hover:text-ink"
+      >
+        {copied ? <Check size={15} className="text-teal" aria-hidden /> : <Copy size={15} aria-hidden />}
+      </button>
+    </div>
   );
 }
 
-// ------------------------------------------------------------------ hero
 function Hero({ total }: { total: number | null }) {
   return (
-    <section className="relative overflow-hidden pb-16 pt-16 sm:pt-24">
-      <div className={cx(container, "text-center")}>
-        <div className="rise-in inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[13px] text-ink-2">
-          <span className="pulse-dot text-signal" aria-hidden />
-          Live demo ·{" "}
-          {total === null
-            ? "connecting…"
-            : total === 0
-              ? "ready for the first request"
-              : `${total.toLocaleString("en-US")} ${total === 1 ? "request" : "requests"} traced`}
+    <section className="relative overflow-hidden pb-14 pt-14 sm:pt-20">
+      <div className={cx(container, "grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]")}>
+        <div>
+          <div className="rise-in inline-flex items-center gap-2 rounded-full border border-line bg-surface/60 px-3 py-1.5 text-[13px] text-ink-2">
+            <span className="pulse-dot text-signal" aria-hidden />
+            Live demo ·{" "}
+            {total === null
+              ? "connecting…"
+              : total === 0
+                ? "ready for the first request"
+                : `${total.toLocaleString("en-US")} ${total === 1 ? "request" : "requests"} traced`}
+          </div>
+          <h1 className="rise-in mt-6 text-balance font-serif text-[clamp(3rem,6vw,5.2rem)] font-normal leading-[0.98] tracking-[-0.015em] [animation-delay:40ms]">
+            Self-healing reliability for LLM apps
+          </h1>
+          <p className={cx(lead, "rise-in mt-6 max-w-[34rem] text-[18px] [animation-delay:80ms]")}>
+            Ballast sits between your app and the model API. It routes around rate limits, checks every answer against its sources, and rolls back bad
+            prompts on its own.
+          </p>
+          <div className="rise-in mt-8 flex flex-wrap gap-3 [animation-delay:120ms]">
+            <PrimaryLink href="/ops">
+              Open the control room <ArrowRight size={16} aria-hidden />
+            </PrimaryLink>
+            <GhostLink href={REPO}>
+              <GithubMark /> View on GitHub
+            </GhostLink>
+          </div>
+          <CommandChip />
         </div>
-        <h1 className="rise-in mx-auto mt-6 max-w-[18ch] text-[clamp(2.6rem,6vw,4.75rem)] font-semibold leading-[1.03] tracking-[-0.04em] [animation-delay:40ms]">
-          Self-healing reliability for LLM apps
-        </h1>
-        <p className={cx(lead, "rise-in mx-auto mt-6 max-w-[40rem] text-[18px] [animation-delay:80ms]")}>
-          Ballast sits between your app and the model API. It routes around rate limits, checks every answer against its
-          sources, and rolls back bad prompts on its own, with a control room that shows why.
-        </p>
-        <div className="rise-in mt-8 flex flex-wrap justify-center gap-3 [animation-delay:120ms]">
-          <Link href="/ops" className={btnPrimary}>
-            Open the control room <ArrowRight size={16} aria-hidden />
-          </Link>
-          <a href={REPO} className={btnGhost}>
-            <GithubMark /> View on GitHub
-          </a>
-        </div>
-      </div>
-      <div className={cx(container, "zoom-stage mt-14 max-w-[1100px]")}>
-        <div className="zoom-card">
-          <Shot
-            src="/screens/overview.png"
-            alt="The Ballast control room: requests, latency, cache hit rate, groundedness and spend, with traffic and latency charts"
-            width={2160}
-            height={1350}
-            url="ballast-llmops.vercel.app/ops"
-            priority
-          />
+        <div className="rise-in [animation-delay:160ms]">
+          <HeroNetwork />
         </div>
       </div>
-      <div className={cx(container, "mt-14")}>
+      <div className={cx(container, "mt-16")}>
         <p className="mb-6 text-center text-[13px] text-ink-3">Built on open infrastructure, without proxy libraries</p>
         <StackLogos />
       </div>
@@ -195,9 +200,37 @@ function Hero({ total }: { total: number | null }) {
   );
 }
 
-// ------------------------------------------------------------------ how to use it: annotated walkthrough
+// ------------------------------------------------------------------ follow one request
+function Flow() {
+  return (
+    <Section id="flow">
+      <div className={container}>
+        <div className="max-w-[46rem]">
+          <p className={cx(tag, "text-sky")}>How it works</p>
+          <h2 className={cx(h2, "mt-3")}>Follow one request through the pipeline</h2>
+          <p className={cx(lead, "mt-4")}>
+            This is the newest real request to the demo, stage by stage, with the time each stage took. Select a stage to see the OpenTelemetry
+            attributes it recorded.
+          </p>
+        </div>
+        <div className="mt-12">
+          <RequestFlow />
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+// ------------------------------------------------------------------ guide: tabbed, annotated screenshots on a light band
+interface Callout {
+  x: number;
+  y: number;
+  label: string;
+}
+
 const STEPS: {
   id: string;
+  tab: string;
   title: string;
   body: string;
   src: string;
@@ -206,12 +239,13 @@ const STEPS: {
   url: string;
   alt: string;
   callouts: Callout[];
-  cta?: { href: string; label: string };
+  cta: { href: string; label: string };
 }[] = [
   {
     id: "ask",
+    tab: "1 · Ask",
     title: "Ask a question",
-    body: "Open the assistant and ask anything about the demo company handbook. The answer streams back with citations, and every claim is checked against the passages it cites before you see the verdict.",
+    body: "Ask anything about the demo company handbook. The answer streams back with citations, and every claim is checked against the passages it cites.",
     src: "/screens/chat.png",
     width: 2400,
     height: 1500,
@@ -219,176 +253,252 @@ const STEPS: {
     alt: "The chat page with a cited answer, its sources and the request inspector",
     callouts: [
       { x: 31.5, y: 12.6, label: "Your question" },
-      { x: 70, y: 22, label: "Inline citations link each sentence to a source" },
-      { x: 25, y: 36.5, label: "Verification, latency, prompt version and cost for this answer" },
-      { x: 84, y: 11.3, label: "The exact passages packed into the prompt, ranked by relevance" },
-      { x: 84, y: 48.8, label: "How it was served: cache, model, tokens and cost" },
+      {
+        x: 70,
+        y: 22,
+        label: "Inline citations link each sentence to a source",
+      },
+      {
+        x: 25,
+        y: 36.5,
+        label: "Verification, latency, prompt version and cost for this answer",
+      },
+      {
+        x: 84,
+        y: 11.3,
+        label: "The exact passages packed into the prompt, ranked by relevance",
+      },
+      {
+        x: 84,
+        y: 48.8,
+        label: "How it was served: cache, model, tokens and cost",
+      },
     ],
     cta: { href: "/chat", label: "Ask the assistant" },
   },
   {
     id: "trace",
+    tab: "2 · Trace",
     title: "Open its trace",
-    body: "Every request becomes an OpenTelemetry trace. The waterfall shows where the time went, the ledger prices every provider call, and the verifier lists which claims were supported.",
+    body: "Every request becomes an OpenTelemetry trace: the waterfall shows where time went, the ledger prices every provider call, and the verifier lists which claims held up.",
     src: "/screens/trace.png",
     width: 2160,
     height: 1350,
     url: "ballast-llmops.vercel.app/ops/traces",
     alt: "A trace waterfall with spans for guardrails, cache, retrieval, routing, generation and evaluation",
     callouts: [
-      { x: 66.5, y: 13.7, label: "Verdict, model, prompt version and complexity at a glance" },
-      { x: 62, y: 31.4, label: "The injection classifier runs alongside retrieval, not before it" },
+      {
+        x: 66.5,
+        y: 13.7,
+        label: "Verdict, model, prompt version and complexity at a glance",
+      },
+      {
+        x: 62,
+        y: 31.4,
+        label: "The injection classifier runs alongside retrieval, not before it",
+      },
       { x: 63.5, y: 51.4, label: "The model call: most of the latency" },
-      { x: 49, y: 68, label: "Every provider call priced, including guard and judge" },
-      { x: 79, y: 68, label: "Claim-by-claim verification and the sampled LLM judge" },
+      {
+        x: 49,
+        y: 68,
+        label: "Every provider call priced, including guard and judge",
+      },
+      {
+        x: 79,
+        y: 68,
+        label: "Claim-by-claim verification and the sampled LLM judge",
+      },
     ],
     cta: { href: "/ops/traces", label: "Browse traces" },
   },
   {
     id: "measure",
+    tab: "3 · Measure",
     title: "Watch cost and quality",
-    body: "Shadow billing prices every call at list rates, so you know the unit economics before leaving the free tier. SLOs track availability, latency, groundedness and cost with error budgets.",
+    body: "Shadow billing prices every call at list rates, so you know the unit economics before leaving the free tier; SLOs track availability, latency, groundedness and cost.",
     src: "/screens/costs.png",
     width: 2160,
     height: 1350,
     url: "ballast-llmops.vercel.app/ops/costs",
     alt: "The costs page: total spend, cost per grounded answer, cache savings, token mix and spend by model",
     callouts: [
-      { x: 43, y: 34.5, label: "Cost per grounded answer: the unit that matters" },
+      {
+        x: 43,
+        y: 34.5,
+        label: "Cost per grounded answer: the unit that matters",
+      },
       { x: 69.5, y: 31.5, label: "What the answer cache saved" },
-      { x: 90, y: 45.2, label: "Prompt caching: cached tokens skip rate limits and cost half" },
+      {
+        x: 90,
+        y: 45.2,
+        label: "Prompt caching: cached tokens skip rate limits and cost half",
+      },
       { x: 30, y: 78, label: "Spend split by model and by purpose" },
     ],
     cta: { href: "/ops/costs", label: "See costs" },
   },
   {
     id: "heal",
+    tab: "4 · Break it",
     title: "Break it on purpose",
-    body: "Inject an outage, a 429 storm or slow responses and watch the circuit breaker open, traffic fail over and the system recover by itself. Every decision is logged with its evidence. Fault injection is locked on the public demo; run Ballast locally to try it.",
+    body: "Inject an outage, a 429 storm or slow responses and watch the breaker open, traffic fail over and the system recover by itself. Locked on the public demo; run it locally to try.",
     src: "/screens/control.png",
     width: 2160,
     height: 1350,
     url: "ballast-llmops.vercel.app/ops/control",
     alt: "The decisions and chaos page: the decision log and fault injection controls",
     callouts: [
-      { x: 29, y: 31.5, label: "The decision log: every automated action, with evidence" },
-      { x: 93.5, y: 29.4, label: "Fault injection per provider: outage, 429s, errors, latency" },
-      { x: 42, y: 86.9, label: "A breaker opening after an injected outage" },
-      { x: 85, y: 81.6, label: "Degradation ladder: manual override or automatic" },
+      {
+        x: 29,
+        y: 31.5,
+        label: "The decision log: every automated action, with evidence",
+      },
+      {
+        x: 93.5,
+        y: 29.4,
+        label: "Fault injection per provider: outage, 429s, errors, latency",
+      },
+      { x: 42, y: 57.2, label: "A breaker opening after an injected outage" },
+      {
+        x: 85,
+        y: 81.6,
+        label: "Degradation ladder: manual override or automatic",
+      },
     ],
     cta: { href: "/ops/control", label: "Read the decision log" },
   },
 ];
 
 function Guide() {
-  const [current, setCurrent] = useState(0);
-  const [hover, setHover] = useState<{ step: number; callout: number } | null>(null);
-  const refs = useRef<(HTMLElement | null)[]>([]);
-
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setCurrent(Number((e.target as HTMLElement).dataset.step));
-        }
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    refs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
+  const [active, setActive] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const step = STEPS[active];
   return (
-    <section id="guide" className="border-t border-line bg-deep py-24">
+    <section id="guide" className="halftone relative border-t border-line/70 bg-pale py-24 text-storm">
       <div className={container}>
-        <div className="max-w-[44rem]">
-          <h2 className={h2}>How to use it</h2>
-          <p className={cx(lead, "mt-4")}>
-            Four steps, about five minutes. Numbered markers point at the parts of each screen that matter; hover a marker or
-            its note to match them up.
-          </p>
-        </div>
-        <div className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[15rem_minmax(0,1fr)]">
-          {/* pinned step list */}
-          <ol className="hidden self-start lg:sticky lg:top-28 lg:block" aria-label="Steps">
+        <div className="flex flex-wrap items-end justify-between gap-8">
+          <div className="max-w-[40rem]">
+            <p className={cx(tag, "text-storm-2")}>Guide</p>
+            <h2 className={cx(h2, "mt-3")}>How to use it, in four screens</h2>
+          </div>
+          <div role="tablist" aria-label="Guide steps" className="flex flex-wrap gap-1 rounded-full bg-storm p-1">
             {STEPS.map((s, i) => (
-              <li key={s.id}>
-                <a
-                  href={`#step-${s.id}`}
-                  className={cx(
-                    "flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] transition-colors duration-200",
-                    current === i ? "bg-surface text-ink" : "text-ink-3 hover:text-ink-2",
-                  )}
-                >
-                  <span
+              <button
+                key={s.id}
+                id={`tab-${s.id}`}
+                role="tab"
+                aria-selected={active === i}
+                aria-controls="guide-panel"
+                onClick={() => {
+                  setActive(i);
+                  setHover(null);
+                }}
+                className={cx(
+                  "pressable min-h-10 rounded-full px-4 text-[14px] font-medium",
+                  active === i ? "bg-signal text-storm" : "text-pale hover:text-white",
+                )}
+              >
+                {s.tab}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          id="guide-panel"
+          role="tabpanel"
+          aria-labelledby={`tab-${step.id}`}
+          className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+        >
+          <div className="zoom-stage">
+            <figure
+              key={step.id}
+              className="zoom-card fade-in overflow-hidden rounded-[16px] border border-storm/15 bg-deep shadow-[0_40px_90px_-40px_rgb(13_18_25/0.55)]"
+            >
+              <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
+                <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
+                <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
+                <span className="mx-auto rounded-[6px] bg-surface px-6 py-0.5 font-mono text-[11px] text-ink-3">{step.url}</span>
+              </div>
+              <div className="relative">
+                <Image
+                  src={step.src}
+                  alt={step.alt}
+                  width={step.width}
+                  height={step.height}
+                  sizes="(min-width: 1200px) 700px, 100vw"
+                  className="block h-auto w-full"
+                />
+                {step.callouts.map((c, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`${i + 1}: ${c.label}`}
+                    onMouseEnter={() => setHover(i)}
+                    onMouseLeave={() => setHover(null)}
+                    onFocus={() => setHover(i)}
+                    onBlur={() => setHover(null)}
                     className={cx(
-                      "grid h-7 w-7 shrink-0 place-items-center rounded-full border text-[13px] font-semibold transition-colors duration-200",
-                      current === i ? "border-signal bg-signal text-storm" : "border-line-strong",
+                      "absolute grid h-5 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-signal text-[11px] font-bold text-storm shadow-[0_0_0_3px_rgb(255_210_31/0.3)] transition-transform duration-150 sm:h-6 sm:w-6 sm:text-[12px]",
+                      hover === i && "scale-125",
                     )}
+                    style={{ left: `${c.x}%`, top: `${c.y}%` }}
                   >
                     {i + 1}
+                  </button>
+                ))}
+              </div>
+            </figure>
+          </div>
+          <div>
+            <h3 className="font-serif text-[30px] leading-tight">{step.title}</h3>
+            <p className="mt-3 text-[16px] leading-[1.65] text-storm-2">{step.body}</p>
+            <ol className="mt-6 space-y-1.5">
+              {step.callouts.map((c, i) => (
+                <li
+                  key={i}
+                  onMouseEnter={() => setHover(i)}
+                  onMouseLeave={() => setHover(null)}
+                  className={cx(
+                    "flex items-start gap-3 rounded-[10px] px-3 py-2 text-[15px] transition-colors duration-150",
+                    hover === i ? "bg-white/70 text-storm" : "text-storm-2",
+                  )}
+                >
+                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-storm text-[11px] font-bold text-signal">
+                    {i + 1}
                   </span>
-                  {s.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-
-          <div className="space-y-24">
-            {STEPS.map((s, i) => (
-              <article
-                key={s.id}
-                id={`step-${s.id}`}
-                data-step={i}
-                ref={(el) => {
-                  refs.current[i] = el;
-                }}
-                className="scroll-mt-28"
-              >
-                <p className="font-mono text-[13px] text-signal">Step {i + 1}</p>
-                <h3 className="mt-2 text-[26px] font-semibold tracking-[-0.02em]">{s.title}</h3>
-                <p className={cx(lead, "mt-3 max-w-[44rem]")}>{s.body}</p>
-                <div className="mt-6">
-                  <Shot
-                    src={s.src}
-                    alt={s.alt}
-                    width={s.width}
-                    height={s.height}
-                    url={s.url}
-                    callouts={s.callouts}
-                    active={hover?.step === i ? hover.callout : null}
-                    onActive={(c) => setHover(c === null ? null : { step: i, callout: c })}
-                  />
-                </div>
-                <ol className="mt-5 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-                  {s.callouts.map((c, ci) => (
-                    <li
-                      key={ci}
-                      onMouseEnter={() => setHover({ step: i, callout: ci })}
-                      onMouseLeave={() => setHover(null)}
-                      className={cx(
-                        "flex items-start gap-3 rounded-[8px] px-2 py-1 text-[15px] transition-colors duration-150",
-                        hover?.step === i && hover.callout === ci ? "bg-surface text-ink" : "text-ink-2",
-                      )}
-                    >
-                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-signal text-[11px] font-bold text-storm">
-                        {ci + 1}
-                      </span>
-                      {c.label}
-                    </li>
-                  ))}
-                </ol>
-                {s.cta && (
-                  <Link href={s.cta.href} className="draw-line mt-6 inline-flex min-h-11 items-center gap-1.5 font-medium text-ink">
-                    {s.cta.label} <ArrowRight size={15} aria-hidden />
-                  </Link>
-                )}
-              </article>
-            ))}
+                  {c.label}
+                </li>
+              ))}
+            </ol>
+            <Link href={step.cta.href} className="draw-line mt-6 inline-flex min-h-11 items-center gap-1.5 font-semibold text-storm">
+              {step.cta.label} <ArrowRight size={15} aria-hidden />
+            </Link>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+// ------------------------------------------------------------------ the closed loop
+function Loop() {
+  return (
+    <Section id="loop">
+      <div className={container}>
+        <div className="max-w-[46rem]">
+          <p className={cx(tag, "text-teal")}>The closed loop</p>
+          <h2 className={cx(h2, "mt-3")}>It notices, decides and fixes, then writes it down</h2>
+          <p className={cx(lead, "mt-4")}>
+            Most observability stops at dashboards. Ballast closes the loop: what it measures feeds decisions it carries out itself.
+          </p>
+        </div>
+        <div className="mt-12">
+          <Flywheel />
+        </div>
+      </div>
+    </Section>
   );
 }
 
@@ -402,8 +512,12 @@ const PRESETS = [
 function Kiosk({ onDeparted }: { onDeparted: () => void }) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ answer: string; traceId?: string } | null>(null);
+  const [result, setResult] = useState<{
+    answer: string;
+    traceId?: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const ripple = useRipple();
 
   async function depart(text: string) {
     const q = text.trim();
@@ -412,7 +526,10 @@ function Kiosk({ onDeparted }: { onDeparted: () => void }) {
     setError(null);
     setResult(null);
     try {
-      const r = await sendJson<{ answer: string; meta?: { trace_id?: string } }>("/api/chat/sync", "POST", { question: q });
+      const r = await sendJson<{
+        answer: string;
+        meta?: { trace_id?: string };
+      }>("/api/chat/sync", "POST", { question: q });
       setResult({ answer: r.answer, traceId: r.meta?.trace_id });
       setQuestion("");
       onDeparted();
@@ -431,7 +548,7 @@ function Kiosk({ onDeparted }: { onDeparted: () => void }) {
 
   return (
     <div className="mt-6">
-      <form onSubmit={submit} className="flex gap-2 rounded-[14px] border border-line bg-surface p-2">
+      <form onSubmit={submit} className="liquid-glass relative flex gap-2 rounded-[14px] p-2">
         <label htmlFor="kiosk" className="sr-only">
           Ask the demo handbook a question
         </label>
@@ -445,8 +562,9 @@ function Kiosk({ onDeparted }: { onDeparted: () => void }) {
         />
         <button
           type="submit"
+          onPointerDown={ripple}
           disabled={busy || !question.trim()}
-          className="pressable inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-ink px-4 font-semibold text-storm hover:bg-white disabled:bg-surface-3 disabled:text-ink-3"
+          className="ripple-host pressable inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-signal px-4 font-semibold text-storm hover:bg-signal-strong disabled:bg-surface-3 disabled:text-ink-3"
         >
           <Send size={16} aria-hidden />
           <span className="hidden sm:inline">Send request</span>
@@ -457,7 +575,7 @@ function Kiosk({ onDeparted }: { onDeparted: () => void }) {
         {busy ? (
           <TextShimmer>Guarding, retrieving, routing and verifying…</TextShimmer>
         ) : error ? (
-          <span className="text-crit-ink">{error.includes("fetch") ? "The API is waking up or offline. Try again in a few seconds." : error}</span>
+          <span className="text-coral">{error.includes("fetch") ? "The API is waking up or offline. Try again in a few seconds." : error}</span>
         ) : result ? (
           <p className="flex min-w-0 flex-1 items-baseline gap-3 text-ink-2">
             <span className="line-clamp-1 min-w-0">{result.answer || "No answer."}</span>
@@ -497,16 +615,14 @@ const LEGEND: [BoardStatus, string][] = [
 
 function LiveTraffic({ board, hold, setHold }: { board: ReturnType<typeof useBoardRows>; hold: boolean; setHold: (v: boolean) => void }) {
   return (
-    <section id="live" className="border-t border-line py-24">
+    <Section id="live">
       <div className={container}>
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-[40rem]">
-            <h2 className={h2}>Watch it handle live traffic</h2>
-            <p className={cx(lead, "mt-4")}>
-              Every row is a real request to the demo, newest first. Send one yourself and it arrives on the board; select a row
-              to open its trace.
-            </p>
-          </div>
+        <div className="max-w-[44rem]">
+          <p className={cx(tag, "text-signal")}>Live</p>
+          <h2 className={cx(h2, "mt-3")}>Watch it handle live traffic</h2>
+          <p className={cx(lead, "mt-4")}>
+            Every row is a real request to the demo, newest first. Send one yourself and it arrives on the board; select a row to open its trace.
+          </p>
         </div>
         <div className="mt-10">
           <DepartureBoard rows={board.rows} error={board.error} version={board.version} hold={hold} onHoldChange={setHold} />
@@ -522,44 +638,80 @@ function LiveTraffic({ board, hold, setHold }: { board: ReturnType<typeof useBoa
           <Kiosk onDeparted={() => void board.reload()} />
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
 
-// ------------------------------------------------------------------ features
-const FEATURES: { icon: LucideIcon; title: string; body: string; stat: string }[] = [
+// ------------------------------------------------------------------ architecture
+function ArchitectureSection() {
+  return (
+    <Section id="architecture">
+      <div className={cx(container, "grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)]")}>
+        <div>
+          <p className={cx(tag, "text-sky")}>Architecture</p>
+          <h2 className={cx(h2, "mt-3")}>Six layers, one request path</h2>
+          <p className={cx(lead, "mt-4")}>
+            From the interface down to storage. The gateway, verifier and control loop are written from scratch on httpx, OpenTelemetry and FastAPI;
+            no proxy library sits in the path of your API keys.
+          </p>
+          <div className="mt-8">
+            <GhostLink href={`${REPO}/blob/main/docs/architecture.md`}>
+              Read the architecture notes <ArrowUpRight size={15} aria-hidden />
+            </GhostLink>
+          </div>
+        </div>
+        <Architecture />
+      </div>
+    </Section>
+  );
+}
+
+// ------------------------------------------------------------------ features (flashlight borders)
+const FEATURES: {
+  icon: LucideIcon;
+  color: string;
+  title: string;
+  body: string;
+  stat: string;
+}[] = [
   {
     icon: Waypoints,
+    color: "text-sky",
     title: "Quota-aware gateway",
     body: "Reads the provider's rate-limit headers on every call, routes by question complexity and fails over through circuit breakers.",
     stat: `${bench.router.throughput_multiple}× requests served, 0 provider 429s`,
   },
   {
     icon: DatabaseZap,
+    color: "text-teal",
     title: "Provenance-aware cache",
     body: "Cached answers remember the sources they cite, so a document edit invalidates only the answers it affects.",
     stat: `${bench.cache.exact_hit_p50_ms.toFixed(1)} ms hits; ${pct(bench.invalidation.invalidated_share)} invalidated per edit`,
   },
   {
     icon: ShieldCheck,
+    color: "text-teal",
     title: "Claim-level verification",
     body: "A local verifier checks every sentence against its sources on all traffic, at zero model cost; a sampled LLM judge calibrates it.",
     stat: `${pct(bench.verifier.recall_numeric_fabrications)} of fabricated numbers caught`,
   },
   {
     icon: GitBranch,
+    color: "text-signal",
     title: "Canary rollouts and SLOs",
     body: "New prompts start on a slice of traffic and are promoted or rolled back automatically; burn-rate alerts drive a degradation ladder.",
     stat: `bad prompt rolled back after ${bench.canary.canary_samples} requests`,
   },
   {
     icon: Radar,
+    color: "text-coral",
     title: "Guardrails",
     body: "PII redaction, injection heuristics plus Llama Prompt Guard 2, and quarantine for instructions hidden inside uploaded documents.",
     stat: `${pct(live.block_rate)} of attacks blocked, ${pct(live.false_positive_rate)} false positives`,
   },
   {
     icon: Gauge,
+    color: "text-amber",
     title: "Observability",
     body: "OpenTelemetry traces with gen_ai conventions, Prometheus metrics, a Grafana dashboard, and shadow billing per answer.",
     stat: "every stage a span, every call priced",
@@ -568,37 +720,50 @@ const FEATURES: { icon: LucideIcon; title: string; body: string; stat: string }[
 
 function Features() {
   return (
-    <section id="features" className="border-t border-line bg-deep py-24">
+    <Section id="features">
       <div className={container}>
         <div className="max-w-[44rem]">
-          <h2 className={h2}>What keeps it upright</h2>
+          <p className={cx(tag, "text-amber")}>Features</p>
+          <h2 className={cx(h2, "mt-3")}>What keeps it upright</h2>
           <p className={cx(lead, "mt-4")}>Six parts that work together, each measured, not just monitored.</p>
         </div>
-        <div className="mt-12 grid gap-px overflow-hidden rounded-[16px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <Flashlight className="mt-12 grid gap-px overflow-hidden rounded-[18px] border border-line sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <div key={f.title} className="bg-plane p-7">
-              <f.icon size={20} className="text-signal" aria-hidden />
+              <f.icon size={20} className={f.color} aria-hidden />
               <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.01em]">{f.title}</h3>
               <p className="mt-2 text-[15px] leading-[1.6] text-ink-2">{f.body}</p>
               <p className="mt-4 font-mono text-[12.5px] text-ink-3">{f.stat}</p>
             </div>
           ))}
-        </div>
+        </Flashlight>
       </div>
-    </section>
+    </Section>
   );
 }
 
 // ------------------------------------------------------------------ results
 function Results() {
   const stats = [
-    { value: `${bench.router.throughput_multiple}×`, label: "more requests served than a plain client on Groq's free tier, with 0 provider 429s" },
-    { value: pct(live.fact_accuracy, 1), label: "key-fact accuracy on real Groq models (54-question golden set)" },
-    { value: pct(live.block_rate), label: `of prompt-injection attacks blocked, ${pct(live.false_positive_rate)} false positives` },
-    { value: `$${live.avg_cost_usd.toFixed(5)}`, label: `per answer at list price, ${Math.round(live.p50_latency_ms)} ms median latency` },
+    {
+      value: `${bench.router.throughput_multiple}×`,
+      label: "more requests served than a plain client on Groq's free tier, with 0 provider 429s",
+    },
+    {
+      value: pct(live.fact_accuracy, 1),
+      label: "key-fact accuracy on real Groq models (54-question golden set)",
+    },
+    {
+      value: pct(live.block_rate),
+      label: `of prompt-injection attacks blocked, ${pct(live.false_positive_rate)} false positives`,
+    },
+    {
+      value: `$${live.avg_cost_usd.toFixed(5)}`,
+      label: `per answer at list price, ${Math.round(live.p50_latency_ms)} ms median latency`,
+    },
   ];
   return (
-    <section id="results" className="border-t border-line py-24">
+    <Section id="results">
       <div className={container}>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <h2 className={h2}>Measured, not promised</h2>
@@ -606,40 +771,53 @@ function Results() {
             How these are measured <ArrowUpRight size={14} aria-hidden />
           </a>
         </div>
-        <dl className="mt-12 grid gap-px overflow-hidden rounded-[16px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-12 grid gap-px overflow-hidden rounded-[18px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="bg-plane p-7">
               <dt className="sr-only">{s.label}</dt>
-              <dd className="tabular text-[clamp(2.2rem,4vw,3rem)] font-semibold leading-none tracking-[-0.04em] text-ink">{s.value}</dd>
+              <dd className="tabular font-serif text-[clamp(2.6rem,4.4vw,3.4rem)] leading-none text-ink">{s.value}</dd>
               <dd className="mt-3 text-[14px] leading-[1.55] text-ink-3">{s.label}</dd>
             </div>
           ))}
         </dl>
       </div>
-    </section>
+    </Section>
   );
 }
 
 // ------------------------------------------------------------------ cost
 const COSTS: { item: string; plan: string; cost: string }[] = [
-  { item: "Model API (Groq)", plan: "Free tier: 1,000 requests a day per model, no card", cost: "$0" },
+  {
+    item: "Model API (Groq)",
+    plan: "Free tier: 1,000 requests a day per model, no card",
+    cost: "$0",
+  },
   { item: "Frontend (Vercel)", plan: "Hobby plan, no card", cost: "$0" },
-  { item: "API compute (Google Cloud Run)", plan: "Free tier: 2M requests, 180K vCPU-seconds a month; scales to zero", cost: "$0" },
-  { item: "Container image storage", plan: "0.6 GB stored, 0.5 GB free; old images cleaned up automatically", cost: "~$0.01" },
+  {
+    item: "API compute (Google Cloud Run)",
+    plan: "Free tier: 2M requests, 180K vCPU-seconds a month; scales to zero",
+    cost: "$0",
+  },
+  {
+    item: "Container image storage",
+    plan: "0.6 GB stored, 0.5 GB free; old images cleaned up automatically",
+    cost: "~$0.01",
+  },
 ];
 
 function Cost() {
   return (
-    <section id="cost" className="border-t border-line bg-deep py-24">
+    <Section id="cost">
       <div className={cx(container, "grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]")}>
         <div>
-          <h2 className={h2}>What it costs to run</h2>
+          <p className={cx(tag, "text-teal")}>Cost</p>
+          <h2 className={cx(h2, "mt-3")}>What it costs to run</h2>
           <p className={cx(lead, "mt-4")}>
-            About one cent a month for this public demo, and nothing at all on your own laptop. If you paid list price for the
-            model calls, each answer would cost ${live.avg_cost_usd.toFixed(5)}; Ballast tracks that shadow bill for you.
+            About one cent a month for this public demo, and nothing at all on your own laptop. At list price each answer would cost $
+            {live.avg_cost_usd.toFixed(5)}; Ballast tracks that shadow bill for you.
           </p>
         </div>
-        <div className="overflow-hidden rounded-[16px] border border-line">
+        <div className="overflow-hidden rounded-[18px] border border-line">
           <table className="w-full text-left text-[15px]">
             <thead className="bg-surface text-[13px] text-ink-3">
               <tr>
@@ -668,7 +846,7 @@ function Cost() {
           </table>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -691,8 +869,8 @@ const FAQ: { q: string; a: string }[] = [
     a: "By default traces keep redacted text: emails, phone numbers and other PII are replaced before anything is stored or sent to a model. Capture can be turned off entirely.",
   },
   {
-    q: "Why was the first answer slow?",
-    a: "The public demo's API scales to zero when nobody is using it, so the first request after a quiet spell waits a few seconds for it to start. Later requests are fast.",
+    q: "What if Groq changes its free-tier limits?",
+    a: "Ballast reads the limits from Groq's response headers on every call rather than hardcoding them, so routing, admission control and the degradation ladder adapt on their own.",
   },
   {
     q: "How do I run it myself?",
@@ -702,7 +880,7 @@ const FAQ: { q: string; a: string }[] = [
 
 function Faq() {
   return (
-    <section id="faq" className="border-t border-line py-24">
+    <Section id="faq">
       <div className={cx(container, "grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]")}>
         <h2 className={h2}>Questions</h2>
         <div className="divide-y divide-line border-y border-line">
@@ -717,36 +895,35 @@ function Faq() {
           ))}
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
 
 // ------------------------------------------------------------------ closing + footer
 function Closing() {
   return (
-    <section className="pb-24">
+    <section className="relative pb-24 pt-8">
       <div className={container}>
-        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 rounded-[24px] border border-line bg-surface p-8 sm:p-12 lg:grid-cols-2">
+        <div className="liquid-glass relative grid grid-cols-[minmax(0,1fr)] items-center gap-10 rounded-[24px] p-8 sm:p-12 lg:grid-cols-2">
           <div>
-            <h2 className="text-[clamp(1.8rem,3.2vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
-              See it work, then run it yourself.
-            </h2>
+            <h2 className="font-serif text-[clamp(2.2rem,3.6vw,3rem)] leading-[1.05]">See it work, then run it yourself.</h2>
             <p className={cx(lead, "mt-4 max-w-[32rem]")}>The control room is live. The code, benchmarks and deployment guide are on GitHub.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/ops" className={btnPrimary}>
+              <PrimaryLink href="/ops">
                 Open the control room <ArrowRight size={16} aria-hidden />
-              </Link>
-              <a href={REPO} className={btnGhost}>
+              </PrimaryLink>
+              <GhostLink href={REPO}>
                 <GithubMark /> View on GitHub
-              </a>
+              </GhostLink>
             </div>
           </div>
           <pre className="w-full max-w-full overflow-x-auto rounded-[14px] border border-line bg-deep px-5 py-5 font-mono text-[14px] leading-[1.9] text-ink">
-            <span className="text-ink-3">$ </span>git clone {REPO.replace("https://", "")}{"\n"}
-            <span className="text-ink-3">$ </span>make setup{"\n"}
-            <span className="text-ink-3">$ </span>make backend   <span className="text-ink-3"># terminal 1</span>
+            <span className="text-ink-3">$ </span>git clone {REPO.replace("https://", "")}
             {"\n"}
-            <span className="text-ink-3">$ </span>make frontend  <span className="text-ink-3"># terminal 2</span>
+            <span className="text-ink-3">$ </span>make setup{"\n"}
+            <span className="text-ink-3">$ </span>make backend <span className="text-ink-3"># terminal 1</span>
+            {"\n"}
+            <span className="text-ink-3">$ </span>make frontend <span className="text-ink-3"># terminal 2</span>
           </pre>
         </div>
       </div>
@@ -756,14 +933,22 @@ function Closing() {
 
 function Footer() {
   return (
-    <footer className="border-t border-line bg-deep">
+    <footer className="relative border-t border-line bg-deep">
       <div className={cx(container, "flex flex-wrap items-center justify-between gap-6 py-10 text-[14px] text-ink-3")}>
         <BallastLogo />
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/ops" className="hover:text-ink">Control room</Link>
-          <Link href="/chat" className="hover:text-ink">Assistant</Link>
-          <Link href="/ops/traces" className="hover:text-ink">Traces</Link>
-          <a href={REPO} className="hover:text-ink">GitHub</a>
+          <Link href="/ops" className="hover:text-ink">
+            Control room
+          </Link>
+          <Link href="/chat" className="hover:text-ink">
+            Assistant
+          </Link>
+          <Link href="/ops/traces" className="hover:text-ink">
+            Traces
+          </Link>
+          <a href={REPO} className="hover:text-ink">
+            GitHub
+          </a>
         </nav>
         <span>Demo data: a synthetic company handbook.</span>
       </div>
@@ -775,17 +960,23 @@ export default function Landing() {
   const [hold, setHold] = useState(false);
   const board = useBoardRows(hold);
   return (
-    <main className="min-h-dvh bg-plane text-ink">
-      <Nav />
-      <Hero total={board.data ? board.data.total : null} />
-      <Guide />
-      <LiveTraffic board={board} hold={hold} setHold={setHold} />
-      <Features />
-      <Results />
-      <Cost />
-      <Faq />
-      <Closing />
-      <Footer />
+    <main className="relative min-h-dvh text-ink">
+      <div className="sunset" aria-hidden />
+      <div className="relative z-10">
+        <Nav />
+        <Hero total={board.data ? board.data.total : null} />
+        <Flow />
+        <Guide />
+        <Loop />
+        <LiveTraffic board={board} hold={hold} setHold={setHold} />
+        <ArchitectureSection />
+        <Features />
+        <Results />
+        <Cost />
+        <Faq />
+        <Closing />
+        <Footer />
+      </div>
     </main>
   );
 }

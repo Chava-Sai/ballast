@@ -266,7 +266,7 @@ class Gateway:
                     resp = payload
         except RateLimitedError as exc:
             latency = (time.perf_counter() - started) * 1000
-            state.mark_rate_limited(exc.rate)
+            state.mark_rate_limited(exc.rate, message=str(exc))
             if breaker:
                 breaker.release_probe()
             attempts.append(Attempt(dep.id, dep.provider, dep.model, "rate_limited", 429, latency, str(exc)[:200]))

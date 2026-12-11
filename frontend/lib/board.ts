@@ -54,9 +54,9 @@ export const TEXT_COLOR = "#f4f7fa";
 
 /** 3D board surfaces (display sRGB): slate flaps in a near-black housing, like an airport board. */
 export const BOARD_COLORS = {
-  housing: "#12171d",
-  flapNearHinge: "#232b34",
-  flapEdge: "#323c48",
+  housing: "#090c10",
+  flapNearHinge: "#171d27",
+  flapEdge: "#232b38",
   heading: "#ffd21f",
 };
 

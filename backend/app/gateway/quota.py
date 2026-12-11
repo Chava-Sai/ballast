@@ -4,6 +4,11 @@ Groq returns `x-ratelimit-*` headers on every response (requests = per *day*, to
 *minute*). We merge those authoritative snapshots with local sliding-window accounting, so
 the router can predict whether a request fits *before* sending it, and route elsewhere
 instead of eating a 429.
+
+The headers carry no requests-per-minute or tokens-per-day figure, so those two start from
+config. If the provider lowers them, the first 429 teaches the new value: Groq's error names
+the exhausted limit ("... on requests per minute (RPM): Limit 10, Used 10 ..."), and a 429 that
+neither the daily nor the token budget explains is read as the per-minute request limit.
 """
 
 from __future__ import annotations
@@ -18,6 +23,17 @@ from typing import Any
 from app.gateway.types import RateLimitInfo
 
 _DURATION_RE = re.compile(r"(?P<value>\d+(?:\.\d+)?)(?P<unit>ms|h|m|s)")
+_LIMIT_RE = re.compile(r"\((?P<kind>RPM|RPD|TPM|TPD)\)\s*:\s*Limit\s+(?P<value>\d+)", re.IGNORECASE)
+
+
+def parse_limit_message(message: str | None) -> tuple[str, int] | None:
+    """Read the exhausted limit from a Groq 429 body, e.g. `(RPM): Limit 30, Used 30` -> ("rpm", 30)."""
+    if not message:
+        return None
+    m = _LIMIT_RE.search(message)
+    if not m:
+        return None
+    return m.group("kind").lower(), int(m.group("value"))
 
 
 def parse_duration(raw: str | None) -> float | None:
@@ -97,6 +113,7 @@ class QuotaState:
         self.header_at: float | None = None
         self.cooldown_until = 0.0
         self.rate_limited_count = 0
+        self.learned: dict[str, int] = {}  # limits taught by 429s, overriding config
 
     # ---- updates -------------------------------------------------------------------------
     def record(self, tokens: int, at: float | None = None) -> None:
@@ -117,12 +134,34 @@ class QuotaState:
         if rate.retry_after_s:
             self.cooldown_until = max(self.cooldown_until, at + rate.retry_after_s)
 
-    def mark_rate_limited(self, rate: RateLimitInfo | None, at: float | None = None) -> None:
+    def mark_rate_limited(
+        self, rate: RateLimitInfo | None, at: float | None = None, message: str | None = None
+    ) -> None:
         at = self.clock() if at is None else at
         self.rate_limited_count += 1
         self.observe(rate, at)
         if not (rate and rate.retry_after_s):
             self.cooldown_until = max(self.cooldown_until, at + 5.0)
+        self._learn(rate, at, message)
+
+    def _learn(self, rate: RateLimitInfo | None, at: float, message: str | None) -> None:
+        """Adopt the limit a 429 reveals, so the next minute is planned against the real ceiling."""
+        named = parse_limit_message(message)
+        if named:
+            kind, value = named
+            if value > 0:
+                setattr(self.limits, kind, value)
+                self.learned[kind] = value
+            return
+        # No limit named: if the daily requests and the token budget both had room, the request
+        # count in the trailing minute is the only budget left that could have been exhausted.
+        requests_left = rate.remaining_requests if rate else None
+        tokens_left = rate.remaining_tokens if rate else None
+        if (requests_left is None or requests_left > 0) and (tokens_left is None or tokens_left > 0):
+            used = self._requests_since(at - MINUTE)
+            if 0 < used < self.limits.rpm:
+                self.limits.rpm = used
+                self.learned["rpm"] = used
 
     def _prune(self, now: float) -> None:
         while self._requests and self._requests[0] <= now - DAY:
@@ -222,6 +261,7 @@ class QuotaState:
             "rate_limited_count": self.rate_limited_count,
             "header_age_s": (now - self.header_at) if self.header_at else None,
             "source": "headers" if self.header_at else "local-estimate",
+            "learned": dict(self.learned),
         }
 
 
