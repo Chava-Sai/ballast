@@ -13,6 +13,7 @@ from app.container import Container
 from app.db.models import Trace
 from app.db.session import session_scope
 from app.rag.pipeline import ChatInput
+from app.telemetry.usage import client_address
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -29,15 +30,13 @@ class FeedbackBody(BaseModel):
     comment: str | None = Field(default=None, max_length=1000)
 
 
-async def _rate_limit(request: Request, c: Container) -> None:
+async def _admit(request: Request, c: Container) -> None:
+    """Per-client demo rate limit, then an anonymous usage tick (no address is stored)."""
+    client = client_address(request)
     limit = c.settings.chat_rpm_per_ip
-    if limit <= 0:
-        return
-    client = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (
-        request.client.host if request.client else "unknown"
-    )
-    if await c.kv.hit_window(f"chat-ip:{client}", 60.0) > limit:
+    if limit > 0 and await c.kv.hit_window(f"chat-ip:{client}", 60.0) > limit:
         raise HTTPException(status_code=429, detail=f"demo rate limit: {limit} questions per minute")
+    c.usage.record(client, "chat")
 
 
 @router.post("/chat")
@@ -46,7 +45,7 @@ async def chat(request: Request, body: ChatBody, c: Container = Depends(containe
 
     Events: meta, route, cache, citations, token, answer_replaced, evaluation, blocked, degraded, error, done.
     """
-    await _rate_limit(request, c)
+    await _admit(request, c)
     inp = ChatInput(question=body.question, session_id=body.session_id, prompt_version=body.prompt_version)
 
     async def events() -> AsyncIterator[dict[str, Any]]:
@@ -59,7 +58,7 @@ async def chat(request: Request, body: ChatBody, c: Container = Depends(containe
 @router.post("/chat/sync")
 async def chat_sync(request: Request, body: ChatBody, c: Container = Depends(container)) -> dict[str, Any]:
     """Non-streaming variant (scripts, load tests)."""
-    await _rate_limit(request, c)
+    await _admit(request, c)
     return await c.pipeline.answer(ChatInput(body.question, body.session_id, prompt_version=body.prompt_version))
 
 

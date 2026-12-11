@@ -70,6 +70,8 @@ class Settings(BaseSettings):
     enable_chaos: bool = True
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     admin_token: str | None = None  # protects mutating ops endpoints when set
+    # Key for anonymous daily visitor ids (see app/telemetry/usage.py); falls back to admin_token.
+    usage_secret: str | None = None
     chat_rpm_per_ip: int = 0  # per-client chat rate limit for public demos (0 = off)
 
     @property

@@ -31,12 +31,14 @@ from app.rag.retriever import Retriever
 from app.rag.store import VectorStore
 from app.telemetry.logging import get_logger
 from app.telemetry.tracing import QueueSpanExporter, drain_spans_forever, drain_spans_once, setup_tracing
+from app.telemetry.usage import UsageCounter
 
 log = get_logger(__name__)
 
 
 class Container:
     span_exporter: QueueSpanExporter
+    usage: UsageCounter
     onnx_threads: int
     models_cfg: dict[str, Any]
     kv: KVStore
@@ -111,6 +113,7 @@ class Container:
         c.store = VectorStore(c.models.dim, url=settings.qdrant_url, path=settings.qdrant_path)
         await asyncio.to_thread(c.store.ensure_collections)
         c.cache = AnswerCache(c.store, c.models)
+        c.usage = UsageCounter(settings.usage_secret or settings.admin_token)
         c.retriever = Retriever(c.models, c.store, candidates=settings.rerank_candidates, model=settings.rerank_model)
         c.context_budget_tokens = 1200
         c.min_answerable_relevance = 0.01  # calibrated on the golden set (docs/evals.md)

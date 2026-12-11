@@ -25,7 +25,7 @@ Live demo: https://ballast-llmops.vercel.app · Code: https://github.com/Chava-S
 - Instrumented the pipeline with **OpenTelemetry GenAI semantic conventions** (per-stage spans, token and
   cost attributes), Prometheus metrics with a Grafana dashboard, and **shadow billing** against versioned
   price tables (cost per *grounded* answer, per prompt version, per API key).
-- Shipped a **CI quality gate**: 81 backend tests plus offline retrieval, answer and red-team suites against a
+- Shipped a **CI quality gate**: 84 backend tests plus offline retrieval, answer and red-team suites against a
   committed baseline. Results: hit@3 100%, MRR 0.99, 100% block rate on 15 prompt-injection attacks with
   0% false positives, plus pip-audit and an SBOM. Also includes **indirect prompt-injection quarantine**
   for uploaded documents.
@@ -36,6 +36,11 @@ Live demo: https://ballast-llmops.vercel.app · Code: https://github.com/Chava-S
   page) run in a real browser.
 - **Verified on real Groq models** (gpt-oss-20b/120b, free tier): 97.9% key-fact accuracy, 97.9%
   grounded, 100% of injection attacks blocked with 0% false positives, p50 496 ms, $0.00012 per answer.
+- **Found and fixed a production-only bottleneck from traces:** on the 1-vCPU hosted demo the
+  cross-encoder re-rank took 1.3 s per request (0.12 s locally). Diagnosed ONNX Runtime thread
+  oversubscription under the container's CPU quota; sizing threads to the cgroup quota, re-ranking
+  12 candidates (golden-set quality unchanged) and warming models at startup cut re-ranking **2.9×**
+  (1,281 → 441 ms) and end-to-end latency **48%** (1.67 → 0.88 s).
   The first live run exposed what the simulator could not: Groq rejects streaming for Prompt Guard 2 (the
   classifier was silently failing open), real-model typography broke exact-match checks, and Prompt Guard
   over-flagged a benign prompt at 0.9857. I fixed each with tests, including per-model streaming negotiation

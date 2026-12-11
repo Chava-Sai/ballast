@@ -62,6 +62,7 @@ its own baseline ([evals/baseline.live.json](evals/baseline.live.json)).
 | Abstention on unanswerable questions | **100%** |
 | Prompt-injection red team | **100%** blocked, **0%** false positives (Prompt Guard 2 + heuristics) |
 | Latency, end to end | p50 **496 ms**, p95 **974 ms** |
+| Hosted demo (1 vCPU Cloud Run), after a trace-led fix | re-rank **1,281 → 441 ms**, whole request **1.67 → 0.88 s** ([how it was found](docs/production-latency.md)) |
 | Cost (shadow-billed at list price) | **$0.00012** per answer, $0.0064 for all 54 |
 
 What the first live run exposed, and how each was fixed (all covered by tests):
@@ -240,5 +241,9 @@ docs/             architecture, ADRs, benchmarks
   provider enforcing 10 RPM / 100 RPD against the published 30 / 1,000 config: Ballast takes one 429,
   where a plain client takes 350. Learned limits live in memory and reset on restart. Prices live in
   versioned tables for the same reason.
+- Usage is counted without accounts: Vercel Web Analytics (cookie-free) for page views and visitors,
+  and one anonymous `usage` log event per question whose visitor id is an HMAC of the client address
+  under a daily key, so addresses are never stored and visitors cannot be followed across days.
+  `scripts/usage_report.py` prints daily unique visitors and questions from Cloud Logging (30 days).
 - OpenTelemetry GenAI conventions are still "Development" status; attribute names are centralised so a spec
   rename is a one-line change.
