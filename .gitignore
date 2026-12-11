@@ -36,3 +36,6 @@ backend/var/
 
 # local agent tooling (third-party design skills, preview launch config)
 .claude/
+
+# demo video build files and output (large binaries; share the MP4 directly)
+media/
